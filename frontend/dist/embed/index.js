@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo, useContext, createContext, useId, forwardRef, useImperativeHandle } from 'react';
-import { getUrlAll, getStringNoLocale, removeUrl, removeStringNoLocale, addUrl, solidDatasetAsTurtle, getDatetime, getUrl, getThing, getThingAll, getStringWithLocaleAll, getSolidDataset, getContainedResourceUrlAll, setThing, deleteFile, createThing, removeAll, setStringNoLocale, setUrl, saveSolidDatasetAt, createSolidDataset, setDatetime, removeThing, createContainerAt, setPublicResourceAccess, saveAclFor, getPublicResourceAccess, hasResourceAcl, hasAccessibleAcl, createAclFromFallbackAcl, getResourceAcl, getResourceInfoWithAcl, setAgentResourceAccess, createAcl, setAgentDefaultAccess, overwriteFile, getSolidDatasetWithAcl } from '@inrupt/solid-client';
+import { getUrlAll, getStringNoLocale, removeUrl, removeStringNoLocale, addUrl, solidDatasetAsTurtle, getDatetime, getUrl, getThing, getThingAll, getStringWithLocaleAll, getSolidDataset, getContainedResourceUrlAll, setThing, deleteFile, createThing, removeAll, setStringNoLocale, setUrl, createSolidDataset, getSourceUrl, saveSolidDatasetAt, setDatetime, removeThing, createContainerAt, setPublicResourceAccess, saveAclFor, getPublicResourceAccess, hasResourceAcl, hasAccessibleAcl, createAclFromFallbackAcl, getResourceAcl, getResourceInfoWithAcl, setAgentResourceAccess, createAcl, setAgentDefaultAccess, overwriteFile, getSolidDatasetWithAcl } from '@inrupt/solid-client';
 import { Session } from '@inrupt/solid-client-authn-browser';
 import { Store, Parser as Parser$1, Writer as Writer$1, DataFactory } from 'n3';
 import { DCTERMS, RDF, DCAT as DCAT$1, FOAF, VCARD, LDP } from '@inrupt/vocab-common-rdf';
@@ -11209,6 +11209,20 @@ var setPublicReadAccess = /*#__PURE__*/function () {
 // Publication must fail visibly if the metadata cannot be made discoverable.
 // Dataset resource permissions are handled separately by syncLinkedResourceAccess.
 var makePublicReadable = (url, fetch) => setPublicReadAccess(url, fetch, true);
+
+// A WebID can identify the person through a 303 redirect. Persist RDF changes
+// at the source of the dataset so the Solid client can PATCH the right document.
+var saveWebIdProfile = (webId, dataset, fetch) => {
+  var target = getSourceUrl(dataset) || (webId.includes("#") ? getDocumentUrl(webId) : "");
+  if (!target) throw new Error("Cannot resolve the writable Solid profile document.");
+  var url = new URL(target);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.hash) {
+    throw new Error("Invalid Solid profile document URL.");
+  }
+  return saveSolidDatasetAt(url.href, dataset, {
+    fetch
+  });
+};
 var setCatalogLinkInProfile = /*#__PURE__*/function () {
   var _ref9 = _asyncToGenerator(function* (webId, catalogUrl, fetch) {
     if (!webId || !catalogUrl) return;
@@ -11228,9 +11242,7 @@ var setCatalogLinkInProfile = /*#__PURE__*/function () {
     // Keep older deployed applications able to discover the same catalog.
     profileThing = setUrl(profileThing, LEGACY_SDP_CATALOG, catalogUrl);
     var updatedProfile = setThing(profileDataset, profileThing);
-    yield saveSolidDatasetAt(profileDocUrl, updatedProfile, {
-      fetch
-    });
+    yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
   return function setCatalogLinkInProfile(_x18, _x19, _x20) {
     return _ref9.apply(this, arguments);
@@ -11307,9 +11319,7 @@ var saveRegistryConfig = /*#__PURE__*/function () {
       profileThing = setUrl(profileThing, SDM_PRIVATE_REGISTRY, privateRegistry);
     }
     var updatedProfile = setThing(profileDataset, profileThing);
-    yield saveSolidDatasetAt(profileDocUrl, updatedProfile, {
-      fetch
-    });
+    yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
   return function saveRegistryConfig(_x23, _x24, _x25) {
     return _ref11.apply(this, arguments);
@@ -28990,7 +29000,7 @@ function StandaloneFooter(_ref2) {
   }));
 }
 
-var appVersion = "0.9.1";
+var appVersion = "0.9.2";
 
 function FooterBar() {
   var {

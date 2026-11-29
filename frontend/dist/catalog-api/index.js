@@ -1,5 +1,5 @@
 import { Parser as Parser$1, Writer as Writer$1, Store } from 'n3';
-import { solidDatasetAsTurtle, getUrlAll, getStringNoLocale, removeUrl, removeStringNoLocale, addUrl, getThing, createSolidDataset, createThing, setUrl, setStringNoLocale, setDatetime, removeAll, setThing, getSolidDataset, setPublicResourceAccess, saveAclFor, hasResourceAcl, hasAccessibleAcl, createAclFromFallbackAcl, getResourceAcl, getResourceInfoWithAcl, saveSolidDatasetAt, getPublicResourceAccess, deleteFile, getUrl, createContainerAt, getContainedResourceUrlAll, getThingAll, removeThing, getDatetime, getStringWithLocaleAll } from '@inrupt/solid-client';
+import { solidDatasetAsTurtle, getUrlAll, getStringNoLocale, removeUrl, removeStringNoLocale, addUrl, getThing, createSolidDataset, createThing, setUrl, setStringNoLocale, setDatetime, removeAll, setThing, getSolidDataset, setPublicResourceAccess, saveAclFor, hasResourceAcl, hasAccessibleAcl, createAclFromFallbackAcl, getResourceAcl, getResourceInfoWithAcl, getPublicResourceAccess, deleteFile, getUrl, getSourceUrl, saveSolidDatasetAt, createContainerAt, getContainedResourceUrlAll, getThingAll, removeThing, getDatetime, getStringWithLocaleAll } from '@inrupt/solid-client';
 import { VCARD, DCAT as DCAT$1, RDF, DCTERMS, FOAF } from '@inrupt/vocab-common-rdf';
 import require$$0 from 'buffer';
 
@@ -3907,6 +3907,20 @@ var setPublicReadAccess = /*#__PURE__*/function () {
 // Publication must fail visibly if the metadata cannot be made discoverable.
 // Dataset resource permissions are handled separately by syncLinkedResourceAccess.
 var makePublicReadable = (url, fetch) => setPublicReadAccess(url, fetch, true);
+
+// A WebID can identify the person through a 303 redirect. Persist RDF changes
+// at the source of the dataset so the Solid client can PATCH the right document.
+var saveWebIdProfile = (webId, dataset, fetch) => {
+  var target = getSourceUrl(dataset) || (webId.includes("#") ? getDocumentUrl(webId) : "");
+  if (!target) throw new Error("Cannot resolve the writable Solid profile document.");
+  var url = new URL(target);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.hash) {
+    throw new Error("Invalid Solid profile document URL.");
+  }
+  return saveSolidDatasetAt(url.href, dataset, {
+    fetch
+  });
+};
 var setCatalogLinkInProfile = /*#__PURE__*/function () {
   var _ref9 = _asyncToGenerator(function* (webId, catalogUrl, fetch) {
     if (!webId || !catalogUrl) return;
@@ -3926,9 +3940,7 @@ var setCatalogLinkInProfile = /*#__PURE__*/function () {
     // Keep older deployed applications able to discover the same catalog.
     profileThing = setUrl(profileThing, LEGACY_SDP_CATALOG, catalogUrl);
     var updatedProfile = setThing(profileDataset, profileThing);
-    yield saveSolidDatasetAt(profileDocUrl, updatedProfile, {
-      fetch
-    });
+    yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
   return function setCatalogLinkInProfile(_x18, _x19, _x20) {
     return _ref9.apply(this, arguments);
@@ -4005,9 +4017,7 @@ var saveRegistryConfig = /*#__PURE__*/function () {
       profileThing = setUrl(profileThing, SDM_PRIVATE_REGISTRY, privateRegistry);
     }
     var updatedProfile = setThing(profileDataset, profileThing);
-    yield saveSolidDatasetAt(profileDocUrl, updatedProfile, {
-      fetch
-    });
+    yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
   return function saveRegistryConfig(_x23, _x24, _x25) {
     return _ref11.apply(this, arguments);

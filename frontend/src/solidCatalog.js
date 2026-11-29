@@ -10,6 +10,7 @@ import {
   createThing,
   getDatetime,
   getSolidDataset,
+  getSourceUrl,
   getResourceInfoWithAcl,
   getContainedResourceUrlAll,
   getPublicResourceAccess,
@@ -634,6 +635,18 @@ const setPublicReadAccess = async (url, fetch, read) => {
 // Dataset resource permissions are handled separately by syncLinkedResourceAccess.
 const makePublicReadable = (url, fetch) => setPublicReadAccess(url, fetch, true);
 
+// A WebID can identify the person through a 303 redirect. Persist RDF changes
+// at the source of the dataset so the Solid client can PATCH the right document.
+const saveWebIdProfile = (webId, dataset, fetch) => {
+  const target = getSourceUrl(dataset) || (webId.includes("#") ? getDocumentUrl(webId) : "");
+  if (!target) throw new Error("Cannot resolve the writable Solid profile document.");
+  const url = new URL(target);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.hash) {
+    throw new Error("Invalid Solid profile document URL.");
+  }
+  return saveSolidDatasetAt(url.href, dataset, { fetch });
+};
+
 const setCatalogLinkInProfile = async (webId, catalogUrl, fetch) => {
   if (!webId || !catalogUrl) return;
   const profileDocUrl = webId.split("#")[0];
@@ -648,7 +661,7 @@ const setCatalogLinkInProfile = async (webId, catalogUrl, fetch) => {
   // Keep older deployed applications able to discover the same catalog.
   profileThing = setUrl(profileThing, LEGACY_SDP_CATALOG, catalogUrl);
   const updatedProfile = setThing(profileDataset, profileThing);
-  await saveSolidDatasetAt(profileDocUrl, updatedProfile, { fetch });
+  await saveWebIdProfile(webId, updatedProfile, fetch);
 };
 
 export const loadRegistryConfig = async (webId, fetch, { podRoot = "", onLoadError } = {}) => {
@@ -715,7 +728,7 @@ export const saveRegistryConfig = async (
   }
 
   const updatedProfile = setThing(profileDataset, profileThing);
-  await saveSolidDatasetAt(profileDocUrl, updatedProfile, { fetch });
+  await saveWebIdProfile(webId, updatedProfile, fetch);
 };
 
 const ensureRegistryContainer = async (containerUrl, fetch) => {
