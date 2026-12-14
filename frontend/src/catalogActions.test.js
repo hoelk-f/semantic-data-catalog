@@ -7,6 +7,7 @@ import { CATALOG_EVENT_TYPES } from "./statistics";
 const dataset = {
   datasetUrl: "https://pod.example/catalog/ds/air.ttl#it",
   title: "Air quality",
+  is_public: false,
 };
 
 const createBrowser = (order) => ({
@@ -55,13 +56,17 @@ describe("catalog resource actions", () => {
     expect(order).toEqual([
       "fetch",
       "blob",
-      "track:dataset_download",
       "click",
       "revoke",
+      "track:dataset_download",
     ]);
+    expect(session.fetch).toHaveBeenCalledWith(
+      "https://pod.example/files/air.csv",
+      expect.objectContaining({ cache: "no-store", redirect: "error" })
+    );
   });
 
-  test("opens a download fallback without recording an access click", async () => {
+  test("can open a public external download without recording a failed fetch", async () => {
     const order = [];
     const trackEvent = jest.fn((event) => {
       order.push(`track:${event.eventType}`);
@@ -77,7 +82,7 @@ describe("catalog resource actions", () => {
           return { ok: false };
         }),
       },
-      dataset,
+      dataset: { ...dataset, is_public: true },
       resourceUrl: "https://source.example/air.csv",
       fileName: "air.csv",
       eventType: CATALOG_EVENT_TYPES.datasetDownload,
@@ -90,24 +95,90 @@ describe("catalog resource actions", () => {
     consoleSpy.mockRestore();
   });
 
-  test("does not count a failed semantic-model download", async () => {
-    const trackEvent = jest.fn();
-    const openLink = jest.fn();
-    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+  test.each([
+    [403, "restricted"],
+    [401, "unknown"],
+    [503, "unknown"],
+  ])("an HTTP %i from a protected file is reported without starting another download", async (status, state) => {
+    const fetch = jest.fn().mockResolvedValue({ ok: false, status });
+    const openLink = jest.fn(), trackEvent = jest.fn(), onAccessResult = jest.fn();
+    const order = [];
 
-    await downloadCatalogResource({
-      session: { info: { isLoggedIn: true }, fetch: jest.fn().mockResolvedValue({ ok: false }) },
+    const downloaded = await downloadCatalogResource({
+      session: { info: { isLoggedIn: true }, fetch },
       dataset,
       resourceUrl: "https://source.example/model.ttl",
       fileName: "model.ttl",
       eventType: CATALOG_EVENT_TYPES.semanticModelDownload,
       trackEvent,
       openLink,
+      onAccessResult,
+      browser: createBrowser(order),
     });
 
+    expect(downloaded).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(onAccessResult).toHaveBeenCalledWith(state);
+    expect(openLink).not.toHaveBeenCalled();
     expect(trackEvent).not.toHaveBeenCalled();
-    expect(openLink).toHaveBeenCalledWith("https://source.example/model.ttl");
+    expect(order).toEqual([]);
+  });
+
+  test("a network error leaves protected access unconfirmed and never opens a direct link", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const openLink = jest.fn(), trackEvent = jest.fn(), onAccessResult = jest.fn();
+    const downloaded = await downloadCatalogResource({
+      session: { info: { isLoggedIn: true }, fetch: jest.fn().mockRejectedValue(new TypeError("Network error")) },
+      dataset, resourceUrl: "https://pod.example/files/air.csv", trackEvent, openLink, onAccessResult,
+    });
     consoleSpy.mockRestore();
+    expect(downloaded).toBe(false);
+    expect(onAccessResult).toHaveBeenCalledWith("unknown");
+    expect(openLink).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  test("a protected download needs an active session even if catalog metadata lacks an access flag", async () => {
+    const openLink = jest.fn(), trackEvent = jest.fn(), onAccessResult = jest.fn();
+    const guest = jest.spyOn(global, "fetch").mockRejectedValue(new Error("Unexpected guest request"));
+    const downloaded = await downloadCatalogResource({
+      session: null, resourceUrl: "https://pod.example/files/air.csv", trackEvent, openLink, onAccessResult,
+    });
+    expect(guest).not.toHaveBeenCalled();
+    guest.mockRestore();
+    expect(downloaded).toBe(false);
+    expect(onAccessResult).toHaveBeenCalledWith("unknown");
+    expect(openLink).not.toHaveBeenCalled();
+  });
+
+  test("a cancelled transfer does not save bytes or publish stale access state", async () => {
+    const controller = new AbortController();
+    const response = { ok: true, blob: async () => { controller.abort(); return {}; } };
+    const fetch = jest.fn().mockResolvedValue(response);
+    const openLink = jest.fn(), onAccessResult = jest.fn(), trackEvent = jest.fn(), order = [];
+    expect(await downloadCatalogResource({
+      session: { info: { isLoggedIn: true }, fetch }, dataset, resourceUrl: "https://pod.example/files/air.csv",
+      signal: controller.signal, onAccessResult, openLink, trackEvent, browser: createBrowser(order),
+    })).toBe(false);
+    expect(fetch).toHaveBeenCalledWith("https://pod.example/files/air.csv", expect.objectContaining({ signal: controller.signal }));
+    expect(onAccessResult).not.toHaveBeenCalled();
+    expect(openLink).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+    expect(order).toEqual([]);
+  });
+
+  test("a protected transfer cannot fall back to a direct link if the browser cannot save the file", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const openLink = jest.fn(), trackEvent = jest.fn();
+    const response = { ok: true, blob: async () => ({}) };
+    const downloaded = await downloadCatalogResource({
+      session: { info: { isLoggedIn: true }, fetch: jest.fn().mockResolvedValue(response) },
+      dataset, resourceUrl: "https://pod.example/files/air.csv", openLink, trackEvent, browser: { URL: null },
+    });
+    consoleSpy.mockRestore();
+    expect(downloaded).toBe(false);
+    expect(openLink).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   test("opens an access URL without recording a statistics event", () => {

@@ -59,20 +59,45 @@ export const downloadCatalogResource = async ({
   statisticsConfig,
   trackEvent = trackCatalogEvent,
   openLink = openExternalLink,
+  onAccessResult,
+  signal,
   browser,
 } = {}) => {
-  let blob;
-  try {
-    const response = await fetchCatalogResource(session, resourceUrl);
-    if (!response.ok) throw new Error("Download failed.");
-    blob = await response.blob();
-  } catch (error) {
-    console.error("Download error:", error);
-    openLink(resourceUrl);
+  const isPublic = dataset?.is_public === true;
+  if (signal?.aborted) return false;
+  if (!isPublic && !session?.info?.isLoggedIn) {
+    onAccessResult?.('unknown');
     return false;
   }
 
-  // Recording starts only after the protected resource was fetched as a blob.
+  let response, blob;
+  try {
+    const options = { cache: 'no-store', signal };
+    if (!isPublic) options.redirect = 'error';
+    response = await fetchCatalogResource(session, resourceUrl, options);
+    if (signal?.aborted) return false;
+    if (response.ok) blob = await response.blob();
+  } catch (error) {
+    if (signal?.aborted) return false;
+    console.error("Download error:", error);
+    onAccessResult?.('unknown');
+    if (isPublic) openLink(resourceUrl);
+    return false;
+  }
+  if (signal?.aborted) return false;
+  if (!response.ok) {
+    onAccessResult?.(response.status === 403 ? 'restricted' : 'unknown');
+    if (isPublic && response.status !== 401 && response.status !== 403) openLink(resourceUrl);
+    return false;
+  }
+
+  try {
+    triggerBrowserDownload(blob, fileName, browser);
+  } catch (error) {
+    console.error("Browser download error:", error);
+    return isPublic && Boolean(openLink(resourceUrl));
+  }
+
   startTracking(trackEvent, {
     session,
     statisticsConfig,
@@ -81,11 +106,5 @@ export const downloadCatalogResource = async ({
     resourceUrl,
   });
 
-  try {
-    triggerBrowserDownload(blob, fileName, browser);
-  } catch (error) {
-    console.error("Browser download error:", error);
-    openLink(resourceUrl);
-  }
   return true;
 };

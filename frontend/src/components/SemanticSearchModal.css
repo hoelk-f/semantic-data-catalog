@@ -1,7 +1,6 @@
 .catalog-search-content { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.catalog-search-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-bottom: 1px solid #e5eaf2; flex: 0 0 auto; }
-.catalog-search-header h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
-.catalog-search-close { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; padding: 0; border: 1px solid #e5eaf2; border-radius: 9px; color: #60728f; background: white; font-size: 26px; }
+.catalog-search-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--catalog-line); flex: 0 0 auto; }
+.catalog-search-header h2 { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
 .catalog-search-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .catalog-search-body .semantic-search { border: 0; border-radius: 0; box-shadow: none; }
 .catalog-search-body > .semantic-search-error { margin: 16px 24px 0; }

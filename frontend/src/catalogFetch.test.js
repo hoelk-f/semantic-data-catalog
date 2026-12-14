@@ -19,10 +19,22 @@ test('public downloads work without a session and protected responses never beco
  const click=jest.fn(), createObjectURL=jest.fn(()=>'blob:test'), trackEvent=jest.fn(), openLink=jest.fn();
  const browser={document:{createElement:()=>({click})},URL:{createObjectURL,revokeObjectURL:jest.fn()}};
  global.fetch=jest.fn().mockResolvedValueOnce({ok:true,blob:async()=>new Blob(['value\n1'])}).mockResolvedValueOnce({ok:false,status:401});
- const options={session:null,resourceUrl:'https://pod.example/data.csv',browser,trackEvent,openLink};
+ const options={session:null,dataset:{is_public:true},resourceUrl:'https://pod.example/data.csv',browser,trackEvent,openLink};
  expect(await downloadCatalogResource(options)).toBe(true);
  jest.spyOn(console,'error').mockImplementation(()=>{});
  expect(await downloadCatalogResource(options)).toBe(false);
  expect(click).toHaveBeenCalledTimes(1);
  expect(trackEvent).toHaveBeenCalledTimes(1);
+ expect(openLink).not.toHaveBeenCalled();
+});
+test.each([401, 403])('a Pod refusal (%i) takes precedence over a public catalog label', async status => {
+ const openLink = jest.fn(), trackEvent = jest.fn(), onAccessResult = jest.fn();
+ global.fetch = jest.fn().mockResolvedValue({ok:false, status});
+ const result = await downloadCatalogResource({
+   dataset:{is_public:true}, resourceUrl:'https://pod.example/data.csv', openLink, trackEvent, onAccessResult,
+ });
+ expect(result).toBe(false);
+ expect(onAccessResult).toHaveBeenCalledWith(status === 403 ? 'restricted' : 'unknown');
+ expect(openLink).not.toHaveBeenCalled();
+ expect(trackEvent).not.toHaveBeenCalled();
 });

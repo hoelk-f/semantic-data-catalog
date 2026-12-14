@@ -1,6 +1,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import HeaderBar from "./HeaderBar";
+import { applyDocumentTranslations } from "../i18n";
 import { session } from "../solidSession";
 import { getSolidDataset } from "@inrupt/solid-client";
 
@@ -40,6 +41,8 @@ describe("HeaderBar", () => {
     await act(async () => root.render(<HeaderBar initialUserInfo={{
       loggedIn: true, webId: session.info.webId, name: "Loaded User", email: "", photo: "",
     }} />));
+    applyDocumentTranslations("de", container);
+    expect(container.querySelector("[data-standalone-brand]").textContent).toBe("Semantic Data Catalog");
     expect(container.textContent).toContain("Loaded User");
     expect(container.textContent).not.toContain("Not logged in");
     expect(getSolidDataset).not.toHaveBeenCalled();

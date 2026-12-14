@@ -5,20 +5,22 @@
   max-height: none;
   margin: auto;
   padding: 0;
-  border: 1px solid #e5eaf2;
-  border-radius: 18px;
+  border: 1px solid var(--catalog-line);
+  border-radius: 24px;
   box-sizing: border-box;
   overflow: hidden;
-  color: #14213b;
+  color: var(--catalog-ink);
   background: #fff;
-  box-shadow: 0 24px 100px #10234230;
+  box-shadow: 0 12px 40px #172c4826;
   font-family: "Manrope", "Segoe UI", sans-serif;
   text-align: left;
+  font-size: 14px;
+  line-height: 1.55;
 }
 .catalog-modal *, .catalog-modal *::before, .catalog-modal *::after { box-sizing: border-box; }
 .catalog-modal::backdrop { background: #14264266; backdrop-filter: blur(3px); }
 body:has(.catalog-modal[open]) { overflow: hidden; }
-.catalog-modal button:focus-visible, .catalog-modal a:focus-visible, .catalog-modal summary:focus-visible { outline: 3px solid #76aaff; outline-offset: 3px; }
+.catalog-modal button:focus-visible, .catalog-modal a:focus-visible, .catalog-modal summary:focus-visible { outline: 3px solid var(--catalog-blue); outline-offset: 3px; }
 
 .catalog-modal.catalog-form-dialog .catalog-form-content {
   height: 100%; min-height: 0; padding: 0; background: #fff; backdrop-filter: none; overflow: hidden;
@@ -27,32 +29,47 @@ body:has(.catalog-modal[open]) { overflow: hidden; }
   width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0;
 }
 .catalog-modal.catalog-form-dialog .modal-content {
-  width: 100%; height: 100%; min-height: 0 !important; display: flex; flex-direction: column;
+  width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column;
   padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff;
 }
 .catalog-modal.catalog-form-dialog .modal-header {
-  height: auto !important; min-height: 68px !important; padding: 12px 24px !important;
-  flex: 0 0 auto; align-items: center; gap: 12px; border-bottom: 1px solid #e5eaf2;
+  min-height: 64px; padding: 12px 24px;
+  flex: none; align-items: center; gap: 12px; border-bottom: 1px solid var(--catalog-line);
 }
-.catalog-modal.catalog-form-dialog .modal-title { min-width: 0; margin: 0; font-size: 18px; line-height: 1.4; }
-.catalog-modal.catalog-form-dialog .modal-header .close {
-  display: flex; align-items: center; justify-content: center; flex: 0 0 44px;
-  width: 44px; height: 44px; margin: 0 0 0 auto; padding: 0; border: 1px solid #e5eaf2;
-  border-radius: 9px; background: #fff; color: #60728f; opacity: 1; font-size: 26px; text-shadow: none;
+.catalog-modal.catalog-form-dialog .modal-title {
+  flex: 1 1 0; min-width: 0; margin: 0; font-size: 18px; font-weight: 700;
+  overflow-wrap: anywhere; line-height: 1.4;
+}
+.catalog-app .modal-header .close, .catalog-modal .catalog-icon-button.catalog-login-close,
+.catalog-app .pod-folder-modal-close, .api-service-form .catalog-icon-button, .catalog-search-close {
+  display: grid; place-items: center; flex: 0 0 40px;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--catalog-muted); background: var(--catalog-canvas);
+  font-size: 26px; line-height: 1; cursor: pointer;
+}
+.catalog-app .modal-header .close:hover, .catalog-modal .catalog-icon-button.catalog-login-close:hover,
+.catalog-app .pod-folder-modal-close:hover, .api-service-form .catalog-icon-button:hover, .catalog-search-close:hover {
+  background: var(--catalog-tonal); color: var(--catalog-blue-hover);
+}
+@media (max-width: 699px), (pointer: coarse) {
+  .catalog-app .modal-header .close, .catalog-modal .catalog-icon-button.catalog-login-close,
+  .catalog-app .pod-folder-modal-close, .api-service-form .catalog-icon-button, .catalog-search-close {
+    flex-basis: 44px; width: 44px; height: 44px;
+  }
 }
 .catalog-modal.catalog-form-dialog .modal-body {
   flex: 1 1 auto; min-height: 0; padding: 24px; overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain; scrollbar-width: thin;
 }
 .catalog-modal.catalog-form-dialog .modal-footer {
-  flex: 0 0 auto; min-height: 68px; padding: 12px 24px; gap: 8px;
+  flex: 0 0 auto; min-height: 64px; padding: 12px 24px; gap: 8px;
 }
-.catalog-modal.catalog-form-dialog .modal-footer .btn { min-height: 44px; margin: 0; }
+.catalog-modal.catalog-form-dialog .modal-footer .btn { min-height: 40px; margin: 0; }
 .catalog-modal .form-control, .catalog-modal textarea, .catalog-modal select { max-width: 100%; min-width: 0; }
 .catalog-modal .pod-info-left, .catalog-modal .pod-info-left > div { min-width: 0; }
 .catalog-modal .pod-info-card, .catalog-modal .pod-meta, .catalog-modal .pod-name { overflow-wrap: anywhere; }
 .catalog-modal .section-header { flex-wrap: wrap; }
-.catalog-modal .source-toggle { display: flex; flex-wrap: wrap; border-radius: 12px; }
+.catalog-modal .source-toggle { display: flex; flex-wrap: wrap; border-radius: 24px; }
 .catalog-modal .toggle-btn { flex: 1 1 auto; min-height: 44px; }
 .catalog-modal .upload-path-row { flex-wrap: wrap; }
 .catalog-modal .upload-path-row input { min-width: 0; }
@@ -67,11 +84,11 @@ body:has(.catalog-modal[open]) { overflow: hidden; }
     width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  .catalog-modal.catalog-form-dialog .modal-header { min-height: 64px !important; padding: 10px 16px !important; }
-  .catalog-modal.catalog-form-dialog .modal-title { font-size: 16px; }
+  .catalog-modal.catalog-form-dialog .modal-header { min-height: 64px; padding: 10px 16px; }
+  .catalog-modal.catalog-form-dialog .modal-title { font-size: 16px; flex: 1; }
   .catalog-modal.catalog-form-dialog .modal-body { padding: 16px; }
   .catalog-modal.catalog-form-dialog .modal-footer { padding: 12px 16px; }
-  .catalog-modal.catalog-form-dialog .modal-footer .btn { width: 100%; min-height: 48px; }
+  .catalog-modal.catalog-form-dialog .modal-footer .btn { flex: 1 1 auto; min-height: 44px; }
   .catalog-modal .form-section { padding: 14px; border-radius: 12px; }
   .catalog-modal .pod-info-card { padding: 14px; }
   .catalog-modal .pod-info-left { flex-wrap: wrap; }
@@ -84,8 +101,6 @@ body:has(.catalog-modal[open]) { overflow: hidden; }
   .catalog-modal .semantic-model-actions .btn { min-height: 44px; white-space: normal; }
   .catalog-modal .upload-drop { padding: 16px 12px; }
   .catalog-modal .upload-button { min-height: 44px; max-width: 100%; white-space: normal; }
-  .catalog-modal .request-modal .modal-dialog { width: 100%; max-width: 100%; margin: 0; }
-  .catalog-modal .request-modal .modal-content { max-height: 100dvh; overflow-y: auto; border-radius: 0; }
 }
 
 /* Native nested dialogs join the top layer above dataset details. */
@@ -98,10 +113,30 @@ body:has(.catalog-modal[open]) { overflow: hidden; }
 .catalog-modal.catalog-request-dialog .modal-dialog,
 .catalog-modal.catalog-request-dialog .modal-content { height: auto; max-height: inherit; }
 .catalog-modal.catalog-request-dialog .modal-body { overflow-y: auto; }
-.catalog-modal.catalog-request-dialog textarea { min-height: 150px; resize: vertical; }
+.catalog-modal.catalog-request-dialog textarea { min-height: 140px; resize: vertical; }
+.catalog-request-dialog .modal-body > p { color: var(--catalog-muted); }
+.catalog-request-dialog .request-success-modal .modal-body i {
+  display: inline-grid; place-items: center; width: 56px; height: 56px;
+  border-radius: 50%; background: #e4f5ef; font-size: 28px;
+}
+.catalog-request-dialog .request-success-modal .modal-body p { margin: 0; }
 @media (max-width: 699px) {
   .catalog-modal.catalog-request-dialog { width: 100%; height: 100dvh; max-height: 100dvh; }
-  .catalog-modal.catalog-request-dialog .catalog-form-content,
-  .catalog-modal.catalog-request-dialog .modal-dialog,
-  .catalog-modal.catalog-request-dialog .modal-content { height: 100%; }
+  .catalog-modal.catalog-request-dialog .request-modal,
+  .catalog-modal.catalog-request-dialog .request-modal .modal-dialog,
+  .catalog-modal.catalog-request-dialog .request-modal .modal-content { height: 100%; }
+}
+/* A short confirmation stays compact even on mobile. */
+.catalog-modal.catalog-request-dialog:has(.request-success-modal) {
+  width: min(460px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border-radius: 24px;
+  padding: 0;
+}
+@media (max-height: 420px) {
+  .catalog-modal.catalog-form-dialog .modal-header,
+  .catalog-modal.catalog-form-dialog .modal-footer { padding-block: 6px; min-height: 54px; }
+  .catalog-modal.catalog-form-dialog .modal-body { padding-block: 12px; }
 }

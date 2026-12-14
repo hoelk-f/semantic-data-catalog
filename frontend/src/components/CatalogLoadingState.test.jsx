@@ -93,7 +93,7 @@ describe("CatalogLoadingState", () => {
     const status = container.querySelector('[role="status"]');
 
     expect(container.querySelector("h1").textContent).toBe(
-      "Semantischer Datenkatalog"
+      "Semantic Data Catalog"
     );
     expect(status.textContent).toBe(
       "Dein persönlicher Katalogbereich wird geladen …"

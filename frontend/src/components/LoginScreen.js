@@ -1,3 +1,5 @@
+import AccountEntry from "../standalone/AccountEntry";
+import { useI18n } from "../i18n";
 import LoginParticleCloud from "../standalone/LoginParticleCloud";
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -11,7 +13,8 @@ const providers = [
   { label: 'Solid Community', url: 'https://solidcommunity.net', note: 'Public community server' },
 ];
 
-const LoginScreen = ({ onLogin, defaultIssuer, languageControl = null }) => {
+const LoginScreen = ({ onLogin, onRegisterLogin, defaultIssuer, languageControl = null }) => {
+  const { language } = useI18n();
   const [selected, setSelected] = useState(defaultIssuer || providers[0].url);
   const [customIssuer, setCustomIssuer] = useState('');
   const useCustom = customIssuer.trim().length > 0;
@@ -89,6 +92,7 @@ const LoginScreen = ({ onLogin, defaultIssuer, languageControl = null }) => {
 
           <div className="login-footer" data-standalone-login-actions>
             {languageControl}
+            {onRegisterLogin && <AccountEntry language={language} onLogin={onRegisterLogin} />}
             <button
               type="button"
               className="login-primary"

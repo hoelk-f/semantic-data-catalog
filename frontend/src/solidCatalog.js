@@ -488,18 +488,19 @@ const getCatalogDocUrl = (webId, podRoot = "") =>
   `${podRoot || getPodRoot(webId)}${CATALOG_DOC}`;
 const getCatalogResourceUrl = (webId, podRoot = "") =>
   `${getCatalogDocUrl(webId, podRoot)}#it`;
-const getSeriesDocUrl = (webId, identifier) =>
-  `${getPodRoot(webId)}${SERIES_CONTAINER}${identifier}.ttl`;
+const getSeriesDocUrl = (podRoot, identifier) =>
+  `${podRoot}${SERIES_CONTAINER}${identifier}.ttl`;
 const getSeriesResourceUrl = (seriesDocUrl) => `${seriesDocUrl}#it`;
 
 export const assertCatalogDatasetDeletionTarget = (
   podRoot,
   datasetUrl,
-  identifier = ""
+  identifier = "",
+  container = DATASET_CONTAINER
 ) => {
   const fail = () => {
     throw new Error(
-      "Dataset URL must identify a direct catalog/ds/{identifier}.ttl#it resource in the selected Pod."
+      `Dataset URL must identify a direct ${container}{identifier}.ttl#it resource in the selected Pod.`
     );
   };
 
@@ -538,7 +539,7 @@ export const assertCatalogDatasetDeletionTarget = (
   }
 
   if (!root.pathname.endsWith("/")) root.pathname = `${root.pathname}/`;
-  const datasetContainer = new URL(DATASET_CONTAINER, root);
+  const datasetContainer = new URL(container, root);
   if (
     candidate.origin !== datasetContainer.origin ||
     !candidate.pathname.startsWith(datasetContainer.pathname)
@@ -922,7 +923,7 @@ export const syncRegistryMembersInContainer = async (
 
 export const ensureCatalogStructure = async (
   session,
-  { title, description, registryConfig, podRoot: podRootOverride } = {}
+  { title, description, registryConfig, podRoot: podRootOverride, catalogUrl: explicitCatalog } = {}
 ) => {
   if (!session?.info?.webId) {
     throw new Error("No Solid WebID available.");
@@ -938,8 +939,8 @@ export const ensureCatalogStructure = async (
 
   // Legacy local registry.ttl is no longer used.
 
-  const catalogDocUrl = getCatalogDocUrl(webId, podRoot);
-  const catalogResourceUrl = getCatalogResourceUrl(webId, podRoot);
+  const catalogResourceUrl = explicitCatalog || getCatalogResourceUrl(webId, podRoot);
+  const catalogDocUrl = getDocumentUrl(catalogResourceUrl);
 
   await ensureCatalogDocument(session, catalogDocUrl, {
     title: title || "Solid Dataspace Catalog",
@@ -997,7 +998,7 @@ export const resetCatalog = async (session, { registryConfig } = {}) => {
   clearCache();
 };
 
-export const resolveCatalogContextFromWebId = async (webId, fetch, knownCatalogUrl = "") => {
+export const resolveCatalogContextFromWebId = async (webId, fetch, knownCatalogUrl = "", { forWrite = false } = {}) => {
   const fallback = knownCatalogUrl || getCatalogResourceUrl(webId);
   if (!webId || !fetch) return catalogOrigin(fallback);
   try {
@@ -1005,13 +1006,23 @@ export const resolveCatalogContextFromWebId = async (webId, fetch, knownCatalogU
     const profile = getThing(profileDoc, webId);
     const storageRoots = profile ? safeGetUrlAll(profile, "http://www.w3.org/ns/pim/space#storage") : [];
     const profileCatalog = profile && (getUrl(profile, SDP_CATALOG) || getUrl(profile, LEGACY_SDP_CATALOG) || getUrl(profile, DCAT.catalog));
+    if (forWrite && !storageRoots.length && !profileCatalog && !new URL(webId).pathname.includes('/profile/')) {
+      throw new Error("The WebID profile does not identify a writable Pod.");
+    }
     const catalogUrl = knownCatalogUrl || profileCatalog || (storageRoots[0] ? `${storageRoots[0].replace(/\/+$/, "")}/${CATALOG_DOC}#it` : fallback);
     return catalogOrigin(catalogUrl, storageRoots);
   } catch (err) {
+    if (forWrite) throw err;
     console.warn("Failed to resolve catalog provenance from profile:", err);
     return catalogOrigin(fallback);
   }
 };
+
+export async function writableCatalogContext(session) {
+  const context = await resolveCatalogContextFromWebId(session.info.webId, session.fetch, "", { forWrite: true });
+  if (!context?.podRoot || !context.catalogUrl) throw new Error("The WebID profile does not identify a writable catalog.");
+  return context;
+}
 
 export const resolveCatalogUrlFromWebId = async (webId, fetch) =>
   (await resolveCatalogContextFromWebId(webId, fetch))?.catalogUrl || getCatalogResourceUrl(webId);
@@ -1926,8 +1937,8 @@ const unlinkDatasetFromSeries = async (session, datasetUrl, seriesUrl) => {
   try {
     solidDataset = await getSolidDataset(datasetDocUrl, { fetch: session.fetch });
   } catch (err) {
-    console.warn("Failed to read dataset for series unlink", datasetDocUrl, err);
-    return;
+    if (isNotFound(err)) return;
+    throw err;
   }
   const previous = solidDataset;
   let datasetThing = getThing(solidDataset, datasetUrl);
@@ -1936,6 +1947,7 @@ const unlinkDatasetFromSeries = async (session, datasetUrl, seriesUrl) => {
   }
   if (!datasetThing) return;
   const existing = getUrlAll(datasetThing, DCAT_IN_SERIES) || [];
+  if (!existing.includes(seriesUrl)) return;
   datasetThing = removeAll(datasetThing, DCAT_IN_SERIES);
   existing
     .filter((url) => url !== seriesUrl)
@@ -1969,10 +1981,10 @@ export const validateDatasetCreation = async (session, input) => {
 
 export const createDataset = async (session, input) => {
   const { podRoot, identifier, datasetDocUrl, datasetUrl, normalized, prepared } = await validateDatasetCreation(session, input);
-  await ensureCatalogStructure(session, { podRoot, registryConfig: input?.registryConfig });
+  await ensureCatalogStructure(session, { podRoot, catalogUrl: input.catalogUrl, registryConfig: input?.registryConfig });
   await writeDatasetDocument(session, datasetDocUrl, normalized, { prepared });
   try {
-    await updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId, podRoot), datasetUrl, { remove: false });
+    await updateCatalogDatasets(session, getDocumentUrl(input.catalogUrl || getCatalogDocUrl(session.info.webId, podRoot)), datasetUrl, { remove: false });
   } catch (error) {
     error.catalogDatasetCreated = true;
     throw error;
@@ -1985,15 +1997,16 @@ export const createDatasetSeries = async (session, input) => {
   if (!session?.info?.webId) throw new Error("No Solid WebID available.");
   const identifier = input.identifier || (input.datasetUrl ? getDocumentUrl(input.datasetUrl).split("/").pop().replace(/\.ttl$/, "") : generateIdentifier());
   if (!CATALOG_IDENTIFIER_PATTERN.test(identifier)) throw new Error("Dataset identifier contains unsupported characters.");
-  const seriesDocUrl = getSeriesDocUrl(session.info.webId, identifier);
+  const context = await writableCatalogContext(session);
+  const seriesDocUrl = getSeriesDocUrl(context.podRoot, identifier);
   const seriesUrl = getSeriesResourceUrl(seriesDocUrl);
   const seriesMembers = input.seriesMembers || [];
   if (!Array.isArray(seriesMembers) || seriesMembers.some(url => !isValidUrl(url))) throw new Error("Series members must be metadata IRIs.");
   const normalized = { ...input, identifier, seriesUrl, seriesMembers };
   const prepared = await prepareSeriesDocument(session, seriesDocUrl, normalized, { createOnly: true });
-  await ensureCatalogStructure(session);
+  await ensureCatalogStructure(session, context);
   await writeSeriesDocument(session, seriesDocUrl, normalized, prepared);
-  await updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId), seriesUrl, {
+  await updateCatalogDatasets(session, getDocumentUrl(context.catalogUrl), seriesUrl, {
     remove: false,
   });
   for (const memberUrl of seriesMembers) {
@@ -2020,28 +2033,23 @@ export const updateDataset = async (session, input) => {
 export const updateDatasetSeries = async (session, input) => {
   const seriesUrl = input.seriesUrl || input.datasetUrl;
   if (!seriesUrl) throw new Error("Missing series URL.");
+  const context = await writableCatalogContext(session);
+  assertCatalogDatasetDeletionTarget(context.podRoot, seriesUrl, input.identifier, SERIES_CONTAINER);
   const seriesDocUrl = getDocumentUrl(seriesUrl);
   const nextMembers = Array.isArray(input.seriesMembers)
     ? input.seriesMembers.filter((memberUrl) => isValidUrl(memberUrl))
     : [];
 
-  let previousMembers = [];
-  try {
-    const seriesDoc = await getSolidDataset(seriesDocUrl, { fetch: session.fetch });
-    const seriesThing = getThing(seriesDoc, seriesUrl) || getThingAll(seriesDoc)[0];
-    if (seriesThing) {
-      previousMembers = getUrlAll(seriesThing, DCAT_SERIES_MEMBER) || [];
-    }
-  } catch (err) {
-    console.warn("Failed to read series for update", seriesDocUrl, err);
-  }
+  const seriesDoc = await readExistingMetadata(seriesDocUrl, session.fetch, false);
+  const seriesThing = getThing(seriesDoc, seriesUrl);
+  const previousMembers = seriesThing ? getUrlAll(seriesThing, DCAT_SERIES_MEMBER) : [];
 
   await writeSeriesDocument(session, seriesDocUrl, {
     ...input,
     seriesUrl,
     seriesMembers: nextMembers,
   });
-  await updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId), seriesUrl, {
+  await updateCatalogDatasets(session, getDocumentUrl(context.catalogUrl), seriesUrl, {
     remove: false,
   });
 
@@ -2082,32 +2090,23 @@ const unlinkFromParentSeries = async (session, datasetUrl, podRoot) => {
 
 export const deleteSeriesEntry = async (session, seriesUrl, identifier) => {
   if (!seriesUrl) return;
+  const context = await writableCatalogContext(session);
+  assertCatalogDatasetDeletionTarget(context.podRoot, seriesUrl, identifier, SERIES_CONTAINER);
   const seriesDocUrl = getDocumentUrl(seriesUrl);
-  await unlinkFromParentSeries(session, seriesUrl, getPodRoot(session.info.webId));
-  let memberUrls = [];
-  try {
-    const seriesDoc = await getSolidDataset(seriesDocUrl, { fetch: session.fetch });
-    const seriesThing = getThing(seriesDoc, seriesUrl) || getThingAll(seriesDoc)[0];
-    if (seriesThing) {
-      memberUrls = getUrlAll(seriesThing, DCAT_SERIES_MEMBER) || [];
+  const seriesDoc = await readExistingMetadata(seriesDocUrl, session.fetch);
+  if (seriesDoc) {
+    await unlinkFromParentSeries(session, seriesUrl, context.podRoot);
+    const seriesThing = getThing(seriesDoc, seriesUrl);
+    const members = seriesThing ? getUrlAll(seriesThing, DCAT_SERIES_MEMBER) : [];
+    for (const memberUrl of members) await unlinkDatasetFromSeries(session, memberUrl, seriesUrl);
+    try {
+      await deleteFile(seriesDocUrl, { fetch: session.fetch });
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
     }
-  } catch (err) {
-    console.warn("Failed to read series document", seriesDocUrl, err);
   }
-
-  await updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId), seriesUrl, {
-    remove: true,
-  });
-
-  for (const memberUrl of memberUrls) {
-    await unlinkDatasetFromSeries(session, memberUrl, seriesUrl);
-  }
-
-  try {
-    await deleteFile(seriesDocUrl, { fetch: session.fetch });
-  } catch (err) {
-    console.warn("Failed to delete series doc", seriesDocUrl, err);
-  }
+  // Keep the entry discoverable and retryable until its document is gone.
+  await updateCatalogDatasets(session, getDocumentUrl(context.catalogUrl), seriesUrl, { remove: true });
   clearCache();
 };
 

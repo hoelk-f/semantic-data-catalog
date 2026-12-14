@@ -3778,8 +3778,9 @@ var getCatalogResourceUrl = function getCatalogResourceUrl(webId) {
 };
 var assertCatalogDatasetDeletionTarget = function assertCatalogDatasetDeletionTarget(podRoot, datasetUrl) {
   var identifier = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : "";
+  var container = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : DATASET_CONTAINER;
   var fail = () => {
-    throw new Error("Dataset URL must identify a direct catalog/ds/{identifier}.ttl#it resource in the selected Pod.");
+    throw new Error("Dataset URL must identify a direct ".concat(container, "{identifier}.ttl#it resource in the selected Pod."));
   };
   if (typeof podRoot !== "string" || !podRoot || podRoot.trim() !== podRoot || typeof datasetUrl !== "string" || !datasetUrl || datasetUrl.trim() !== datasetUrl) {
     return fail();
@@ -3796,7 +3797,7 @@ var assertCatalogDatasetDeletionTarget = function assertCatalogDatasetDeletionTa
     return fail();
   }
   if (!root.pathname.endsWith("/")) root.pathname = "".concat(root.pathname, "/");
-  var datasetContainer = new URL(DATASET_CONTAINER, root);
+  var datasetContainer = new URL(container, root);
   if (candidate.origin !== datasetContainer.origin || !candidate.pathname.startsWith(datasetContainer.pathname)) {
     return fail();
   }
@@ -4171,7 +4172,8 @@ var ensureCatalogStructure = /*#__PURE__*/function () {
       title,
       description,
       registryConfig,
-      podRoot: podRootOverride
+      podRoot: podRootOverride,
+      catalogUrl: explicitCatalog
     } = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
     if (!(session !== null && session !== void 0 && (_session$info = session.info) !== null && _session$info !== void 0 && _session$info.webId)) {
       throw new Error("No Solid WebID available.");
@@ -4186,8 +4188,8 @@ var ensureCatalogStructure = /*#__PURE__*/function () {
 
     // Legacy local registry.ttl is no longer used.
 
-    var catalogDocUrl = getCatalogDocUrl(webId, podRoot);
-    var catalogResourceUrl = getCatalogResourceUrl(webId, podRoot);
+    var catalogResourceUrl = explicitCatalog || getCatalogResourceUrl(webId, podRoot);
+    var catalogDocUrl = getDocumentUrl(catalogResourceUrl);
     yield ensureCatalogDocument(session, catalogDocUrl, {
       title: title || "Solid Dataspace Catalog",
       description: description || "",
@@ -4212,6 +4214,9 @@ var ensureCatalogStructure = /*#__PURE__*/function () {
 var resolveCatalogContextFromWebId = /*#__PURE__*/function () {
   var _ref22 = _asyncToGenerator(function* (webId, fetch) {
     var knownCatalogUrl = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : "";
+    var {
+      forWrite = false
+    } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
     var fallback = knownCatalogUrl || getCatalogResourceUrl(webId);
     if (!webId || !fetch) return catalogOrigin(fallback);
     try {
@@ -4221,9 +4226,13 @@ var resolveCatalogContextFromWebId = /*#__PURE__*/function () {
       var profile = solidClient.getThing(profileDoc, webId);
       var storageRoots = profile ? safeGetUrlAll(profile, "http://www.w3.org/ns/pim/space#storage") : [];
       var profileCatalog = profile && (solidClient.getUrl(profile, SDP_CATALOG) || solidClient.getUrl(profile, LEGACY_SDP_CATALOG) || solidClient.getUrl(profile, vocabCommonRdf.DCAT.catalog));
+      if (forWrite && !storageRoots.length && !profileCatalog && !new URL(webId).pathname.includes('/profile/')) {
+        throw new Error("The WebID profile does not identify a writable Pod.");
+      }
       var catalogUrl = knownCatalogUrl || profileCatalog || (storageRoots[0] ? "".concat(storageRoots[0].replace(/\/+$/, ""), "/").concat(CATALOG_DOC, "#it") : fallback);
       return catalogOrigin(catalogUrl, storageRoots);
     } catch (err) {
+      if (forWrite) throw err;
       console.warn("Failed to resolve catalog provenance from profile:", err);
       return catalogOrigin(fallback);
     }
@@ -4277,7 +4286,7 @@ var loadRegistryMembers = /*#__PURE__*/function () {
     }
     return Array.from(members);
   });
-  return function loadRegistryMembers(_x53, _x54) {
+  return function loadRegistryMembers(_x54, _x55) {
     return _ref24.apply(this, arguments);
   };
 }();
@@ -4465,7 +4474,7 @@ var loadCatalogDatasets = /*#__PURE__*/function () {
             if (isCatalog) throw err;
           }
         });
-        return function (_x58) {
+        return function (_x59) {
           return _ref26.apply(this, arguments);
         };
       }()));
@@ -4476,7 +4485,7 @@ var loadCatalogDatasets = /*#__PURE__*/function () {
     }
     return [...datasets.values()];
   });
-  return function loadCatalogDatasets(_x55, _x56, _x57) {
+  return function loadCatalogDatasets(_x56, _x57, _x58) {
     return _ref25.apply(this, arguments);
   };
 }();
@@ -4640,7 +4649,7 @@ var loadAggregatedDatasets = /*#__PURE__*/function () {
           };
         }
       });
-      return function fetchCatalog(_x61) {
+      return function fetchCatalog(_x62) {
         return _ref28.apply(this, arguments);
       };
     }();
@@ -4679,7 +4688,7 @@ var loadAggregatedDatasets = /*#__PURE__*/function () {
       catalogs: uniqueCatalogUrls
     };
   });
-  return function loadAggregatedDatasets(_x59, _x60) {
+  return function loadAggregatedDatasets(_x60, _x61) {
     return _ref27.apply(this, arguments);
   };
 }();
@@ -4814,7 +4823,7 @@ var ensurePublicReadOnlyResourceAccess = /*#__PURE__*/function () {
       throw new Error("Resource does not have verified public read-only access after ACL update: ".concat(resourceUrl));
     }
   });
-  return function ensurePublicReadOnlyResourceAccess(_x62, _x63) {
+  return function ensurePublicReadOnlyResourceAccess(_x63, _x64) {
     return _ref30.apply(this, arguments);
   };
 }();
@@ -4840,7 +4849,7 @@ var ensureRestrictedResourceAccess = /*#__PURE__*/function () {
       throw new Error("Resource still has public access after ACL update: ".concat(resourceUrl));
     }
   });
-  return function ensureRestrictedResourceAccess(_x64, _x65) {
+  return function ensureRestrictedResourceAccess(_x65, _x66) {
     return _ref31.apply(this, arguments);
   };
 }();
@@ -4880,7 +4889,7 @@ var syncLinkedResourceAccess = /*#__PURE__*/function () {
       }
     }
   });
-  return function syncLinkedResourceAccess(_x66, _x67) {
+  return function syncLinkedResourceAccess(_x67, _x68) {
     return _ref32.apply(this, arguments);
   };
 }();
@@ -4916,7 +4925,7 @@ var readExistingMetadata = /*#__PURE__*/function () {
       throw error;
     }
   });
-  return function readExistingMetadata(_x68, _x69) {
+  return function readExistingMetadata(_x69, _x70) {
     return _ref33.apply(this, arguments);
   };
 }();
@@ -4983,7 +4992,7 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareDatasetDocument(_x70, _x71, _x72) {
+  return function prepareDatasetDocument(_x71, _x72, _x73) {
     return _ref34.apply(this, arguments);
   };
 }();
@@ -5003,7 +5012,7 @@ var writeDatasetDocument = /*#__PURE__*/function () {
       throw error;
     }
   });
-  return function writeDatasetDocument(_x73, _x74, _x75) {
+  return function writeDatasetDocument(_x74, _x75, _x76) {
     return _ref35.apply(this, arguments);
   };
 }();
@@ -5031,7 +5040,7 @@ var updateCatalogDatasets = /*#__PURE__*/function () {
     });
     yield makePublicReadable(catalogDocUrl, session.fetch);
   });
-  return function updateCatalogDatasets(_x89, _x90, _x91) {
+  return function updateCatalogDatasets(_x90, _x91, _x92) {
     return _ref41.apply(this, arguments);
   };
 }();
@@ -5067,7 +5076,7 @@ var validateDatasetCreation = /*#__PURE__*/function () {
       prepared
     };
   });
-  return function validateDatasetCreation(_x98, _x99) {
+  return function validateDatasetCreation(_x99, _x100) {
     return _ref44.apply(this, arguments);
   };
 }();
@@ -5083,13 +5092,14 @@ var createDataset = /*#__PURE__*/function () {
     } = yield validateDatasetCreation(session, input);
     yield ensureCatalogStructure(session, {
       podRoot,
+      catalogUrl: input.catalogUrl,
       registryConfig: input === null || input === void 0 ? void 0 : input.registryConfig
     });
     yield writeDatasetDocument(session, datasetDocUrl, normalized, {
       prepared
     });
     try {
-      yield updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId, podRoot), datasetUrl, {
+      yield updateCatalogDatasets(session, getDocumentUrl(input.catalogUrl || getCatalogDocUrl(session.info.webId, podRoot)), datasetUrl, {
         remove: false
       });
     } catch (error) {
@@ -5103,7 +5113,7 @@ var createDataset = /*#__PURE__*/function () {
       recordUrl: datasetDocUrl
     };
   });
-  return function createDataset(_x100, _x101) {
+  return function createDataset(_x101, _x102) {
     return _ref45.apply(this, arguments);
   };
 }();
@@ -5122,7 +5132,7 @@ var updateDataset = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function updateDataset(_x104, _x105) {
+  return function updateDataset(_x105, _x106) {
     return _ref47.apply(this, arguments);
   };
 }();
@@ -5153,7 +5163,7 @@ var unlinkFromParentSeries = /*#__PURE__*/function () {
       if (_ret2 === 0) continue;
     }
   });
-  return function unlinkFromParentSeries(_x108, _x109, _x110) {
+  return function unlinkFromParentSeries(_x109, _x110, _x111) {
     return _ref49.apply(this, arguments);
   };
 }();
@@ -5183,7 +5193,7 @@ var deleteDatasetEntry = /*#__PURE__*/function () {
       clearCache();
     }
   });
-  return function deleteDatasetEntry(_x114, _x115, _x116) {
+  return function deleteDatasetEntry(_x115, _x116, _x117) {
     return _ref51.apply(this, arguments);
   };
 }();
@@ -5243,7 +5253,7 @@ var saveDataService = /*#__PURE__*/function () {
       recordUrl: docUrl
     };
   });
-  return function saveDataService(_x118, _x119) {
+  return function saveDataService(_x119, _x120) {
     return _ref53.apply(this, arguments);
   };
 }();
@@ -5266,7 +5276,7 @@ var removeDataService = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function removeDataService(_x120, _x121) {
+  return function removeDataService(_x121, _x122) {
     return _ref54.apply(this, arguments);
   };
 }();

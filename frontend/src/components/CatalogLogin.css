@@ -1,16 +1,16 @@
 .catalog-header-guest { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
-.catalog-modal.catalog-login-dialog { position: relative; width: min(760px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.catalog-modal.catalog-login-dialog { width: min(720px, calc(100vw - 24px)); height: fit-content; max-height: calc(100dvh - 24px); padding: 0; overflow-y: auto; overscroll-behavior: contain; }
 .catalog-login-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .catalog-login-dialog .login-screen { min-height: 0; padding: 0; display: block; }
 .catalog-login-dialog .login-wrap { width: 100%; margin: 0; }
 .catalog-login-dialog .login-hero { padding-right: 60px; }
-.catalog-login-close { position: absolute; top: 16px; right: 16px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dce5f1; border-radius: 10px; background: #fff; color: #60728f; font: inherit; font-size: 26px; cursor: pointer; }
-.catalog-login-error { margin: 0; padding: 12px 24px; color: #a12622; }
+.catalog-login-close { position: absolute; top: 24px; right: 20px; z-index: 2; }
+.catalog-login-error { margin: 0 20px 20px; padding: 12px 16px; border-radius: 12px; color: #a4221b; background: #ffedea; }
 .catalog-app > .catalog-loading-app .catalog-full-loader { min-height: 55vh; }
 @media (max-width: 600px) {
   .catalog-login-dialog .provider-grid { grid-template-columns: 1fr; }
   .catalog-login-dialog .login-hero-title { font-size: 20px; }
-  .catalog-login-close { top: 12px; right: 12px; }
+  .catalog-login-close { top: calc(16px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
 }
 
 body.dataspace-standalone .catalog-login-dialog [data-standalone-login] { padding: 0; background: #fff; }
@@ -21,33 +21,33 @@ body.dataspace-standalone .catalog-login-dialog [data-standalone-login-heading] 
   body.dataspace-standalone .catalog-login-dialog [data-standalone-login-heading] .login-hero-title { font-size: 18px; }
 }
 
-.catalog-header-login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid #1769e8; border-radius: 10px; background: #1769e8; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.catalog-header-login:hover { background: #1059ce; }
+.catalog-header-login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--catalog-blue); border-radius: 999px; background: var(--catalog-blue); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.catalog-header-login:hover { background: var(--catalog-blue-hover); }
 
 @media (max-width: 699px) {
-  .catalog-modal.catalog-login-dialog { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .catalog-modal.catalog-login-dialog { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
 }
 
 /* Optional standalone catalog selector; embedded hosts keep their own header. */
 body.dataspace-standalone .catalog-view-switch {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px;
-  border: 1px solid #dce6f5; border-radius: 12px; background: #f3f7fd;
+  border: 1px solid var(--catalog-line); border-radius: 999px; background: var(--catalog-canvas);
 }
 body.dataspace-standalone .catalog-view-switch button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 36px; padding: 8px 12px; border: 1px solid transparent;
-  border-radius: 8px; background: transparent; color: #526780; cursor: pointer;
+  border-radius: 999px; background: transparent; color: var(--catalog-muted); cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
 }
 body.dataspace-standalone .catalog-view-switch button[aria-pressed="true"] {
-  background: #fff; color: #1769e8; border-color: #dce6f5; box-shadow: 0 1px 3px #183b6810;
+  background: #fff; color: var(--catalog-blue); border-color: var(--catalog-line); box-shadow: 0 1px 3px #183b6810;
 }
-body.dataspace-standalone .catalog-view-switch button:hover { color: #1769e8; background: #eaf2ff; }
-body.dataspace-standalone .catalog-view-switch button:focus-visible { outline: 2px solid #1769e8; outline-offset: 2px; }
+body.dataspace-standalone .catalog-view-switch button:hover { color: var(--catalog-blue); background: var(--catalog-tonal); }
+body.dataspace-standalone .catalog-view-switch button:focus-visible { outline: 2px solid var(--catalog-blue); outline-offset: 2px; }
 .personal-catalog-login { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: 55vh; padding: 40px 24px; text-align: center; }
-.personal-catalog-login h1 { margin: 0; font-size: 25px; font-weight: 700; color: #102d50; }
-.personal-catalog-login p { max-width: 440px; margin: 0 0 8px; color: #61748e; }
-.personal-catalog-login-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #eaf2ff; color: #1769e8; font-size: 25px; }
+.personal-catalog-login h1 { margin: 0; font-size: 25px; font-weight: 700; color: var(--catalog-ink); }
+.personal-catalog-login p { max-width: 440px; margin: 0 0 8px; color: var(--catalog-muted); }
+.personal-catalog-login-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: var(--catalog-tonal); color: var(--catalog-blue); font-size: 25px; }
 @media (max-width: 1100px) {
   body.dataspace-standalone .header-right--catalog { flex-wrap: wrap; }
 }
@@ -55,5 +55,12 @@ body.dataspace-standalone .catalog-view-switch button:focus-visible { outline: 2
   body.dataspace-standalone [data-standalone-header]:has(.catalog-view-switch) { flex-wrap: wrap; }
   body.dataspace-standalone .header-right--catalog:has(.catalog-view-switch) { width: 100%; justify-content: space-between; margin-left: 0; gap: 12px; }
   body.dataspace-standalone .catalog-view-switch { width: 100%; order: 2; }
-  body.dataspace-standalone .catalog-view-switch button { flex: 1; min-width: 0; }
+  body.dataspace-standalone .catalog-view-switch button { flex: 1; min-width: 0; min-height: 44px; padding-inline: 8px; white-space: normal; }
+}
+@media (max-width: 369px) {
+  body.dataspace-standalone [data-standalone-header] .catalog-header-guest { gap: 6px; justify-content: center; }
+  body.dataspace-standalone [data-standalone-header] .catalog-header-guest .language-select select {
+    min-width: 0; padding-inline: 8px;
+  }
+  body.dataspace-standalone [data-standalone-header] .catalog-header-guest > button { padding-inline: 10px; }
 }

@@ -8,7 +8,7 @@ import {multipleThemesEnabled} from "../catalogMetadata";
 import {CatalogMetadataFields} from "./CatalogMetadata";
 import {metadataIssues, metadataLabel, metadataSelection} from "../catalogMetadata";
 import { useI18n } from "../i18n";
-import { createDataset, createDatasetSeries, ensureCatalogStructure, loadAggregatedDatasets, validateSeriesContainer, validateSeriesMembers } from "../solidCatalog";
+import { writableCatalogContext, createDataset, createDatasetSeries, ensureCatalogStructure, loadAggregatedDatasets, validateSeriesContainer, validateSeriesMembers } from "../solidCatalog";
 import {
   getSolidDataset,
   getThing,
@@ -226,12 +226,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     }));
   };
 
-  const getPodRoot = () => {
-    if (!session.info.webId) return "";
-    const base = session.info.webId.split("/profile/")[0];
-    return base.endsWith("/") ? base : `${base}/`;
-  };
-
   const normalizeUploadPath = (value, fallback = "/") => {
     if (!value) return fallback;
     let path = value.trim();
@@ -251,7 +245,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
   };
 
   const ensureUploadContainer = async (path) => {
-    const root = getPodRoot();
+    const { podRoot: root } = await writableCatalogContext(session);
     if (!root) throw new Error("Missing pod root.");
     const normalized = normalizeUploadPath(path);
     const uploads = `${root}${normalized.replace(/^\//, "")}`;
@@ -403,7 +397,9 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         }));
       }
 
+      const context = await writableCatalogContext(session);
       await ensureCatalogStructure(session, {
+        ...context,
         title: solidUserName ? `${solidUserName}'s Catalog` : undefined,
       });
 
@@ -418,6 +414,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
 
           const created = await createDataset(session, {
             ...pendingDataset,
+            ...context,
             title: getDatasetTitleFromUrl(resourceUrl),
             access_url_dataset: resourceUrl,
             access_url_semantic_model: semanticModelUrl,
@@ -446,6 +443,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         const resourceUrl = datasetResourceUrls[0];
         await createDataset(session, {
           ...pendingDataset,
+          ...context,
           access_url_dataset: resourceUrl,
           access_url_semantic_model: semanticModelUrl,
           file_format: pendingDataset.file_format || inferMediaType(resourceUrl),

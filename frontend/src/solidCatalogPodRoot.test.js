@@ -42,6 +42,9 @@ const {
 } = require("@inrupt/solid-client");
 const {
   assertCatalogDatasetDeletionTarget,
+  createDatasetSeries,
+  deleteSeriesEntry,
+  writableCatalogContext,
   buildDefaultPrivateRegistry,
   deleteDatasetEntry,
   loadRegistryConfig,
@@ -369,4 +372,44 @@ test.each([false, true])("catalog provenance follows profile storage with separa
   const fetch = jest.fn();
   await expect(resolveCatalogContextFromWebId(WEB_ID, fetch, cached ? catalogUrl : "")).resolves.toEqual({ catalogUrl, podRoot: POD_ROOT });
   expect(mockGetSolidDataset).toHaveBeenCalledWith(PROFILE_DOC, { fetch });
+});
+
+const splitProfile = () => {
+  let profile = setUrl(createThing({url:WEB_ID}), 'http://www.w3.org/ns/pim/space#storage', POD_ROOT);
+  profile = setUrl(profile, SDP_CATALOG, POD_ROOT+'custom/cat.ttl#it');
+  return setThing(createSolidDataset(),profile);
+};
+
+test('a series write resolves storage and the linked catalog separately from the identity origin',async () => {
+  const session={info:{webId:WEB_ID}, fetch:jest.fn()};
+  mockGetSolidDataset.mockImplementation(async url => {
+    if(url===PROFILE_DOC) return splitProfile();
+    if(url===POD_ROOT+'data/') {
+      const container=setThing(createSolidDataset(),setUrl(createThing({url}),
+        'http://www.w3.org/1999/02/22-rdf-syntax-ns#type','http://www.w3.org/ns/ldp#BasicContainer'));
+      return {...container,internal_resourceInfo:{sourceIri:url}};
+    }
+    throw Error('pause before publication');
+  });
+  await expect(writableCatalogContext(session)).resolves.toEqual({podRoot:POD_ROOT,catalogUrl:POD_ROOT+'custom/cat.ttl#it'});
+  await expect(deleteSeriesEntry(session,POD_ROOT+'catalog/series/s.ttl#it','s')).rejects.toThrow('pause before publication');
+  expect(mockGetSolidDataset.mock.calls.map(call=>call[0])).toContain(POD_ROOT+'catalog/series/s.ttl');
+  expect(mockDeleteFile).not.toHaveBeenCalled();
+  await expect(createDatasetSeries(session,{identifier:'new',seriesMembers:[],container_url:POD_ROOT+'data/'})).rejects.toThrow();
+  expect(mockGetSolidDataset.mock.calls.map(call=>call[0])).toContain(POD_ROOT+'catalog/series/new.ttl');
+  expect(mockGetSolidDataset.mock.calls.map(call=>call[0]).filter(url=>url.startsWith('https://identity.example/') && url!==PROFILE_DOC)).toEqual([]);
+});
+
+test.each([403,503])('a series remains retryable after a failed document DELETE (%s)',async status => {
+  const url=POD_ROOT+'catalog/series/demo.ttl';
+  const fetch=jest.fn(),session={info:{webId:WEB_ID},fetch};
+  mockGetSolidDataset.mockImplementation(async target => {
+    if(target===PROFILE_DOC)return splitProfile();
+    if(target===url)return setThing(createSolidDataset(),createThing({url:url+'#it'}));
+    throw Error('unexpected resource '+target);
+  });
+  mockDeleteFile.mockRejectedValueOnce(Object.assign(Error('failed to delete'),{status}));
+  await expect(deleteSeriesEntry(session,url+'#it','demo')).rejects.toThrow('failed to delete');
+  expect(mockDeleteFile).toHaveBeenCalledWith(url,{fetch});
+  expect(fetch).not.toHaveBeenCalled();
 });

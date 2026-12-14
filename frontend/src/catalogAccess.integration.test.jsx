@@ -6,6 +6,7 @@ import DatasetDetailModal from './components/DatasetDetailModal';
 import { I18nProvider } from './i18n';
 import { loadAggregatedDatasets } from './solidCatalog';
 import { session } from './solidSession';
+import { OPEN_DATASET_CHECK_INTERVAL } from './catalogAccess';
 jest.mock('./solidCatalog', () => ({ loadAggregatedDatasets: jest.fn() }));
 jest.mock('./solidSession', () => ({ session: { info: { isLoggedIn: true, webId: 'https://pod.example/bob/profile/card#me' }, fetch: jest.fn() } }));
 jest.mock('@inrupt/solid-client', () => ({ getSolidDataset: async () => ({}), getThing: () => null, getThingAll: () => [] }));
@@ -71,4 +72,79 @@ test('network errors remain unknown and a registry change starts a fresh persona
  await act(async () => root.render(<Preview registry="https://registry.example/b" language="de" />));
  expect(badge().textContent).toBe('Eingeschränkt');
  expect(loadAggregatedDatasets).toHaveBeenCalledTimes(2);
+});
+
+test('a denied download updates the open detail and overview before any focus or reload', async () => {
+ await act(async () => root.render(<Preview />));
+ await act(async () => host.querySelector('.catalog-card').click());
+ const file = host.querySelector('.detail-file-row button');
+ expect(file.disabled).toBe(false);
+ session.fetch.mockClear().mockResolvedValue({ ok: false, status: 403 });
+ await act(async () => file.click());
+ expect(session.fetch).toHaveBeenCalledTimes(1);
+ expect(session.fetch).toHaveBeenCalledWith(rows[0].access_url_dataset, expect.objectContaining({cache:'no-store'}));
+ expect(file.disabled).toBe(true);
+ expect(badge().textContent).toBe('Restricted');
+ expect(host.querySelector('.catalog-detail-access .catalog-access').textContent).toBe('Restricted');
+ expect(host.querySelector('.detail-file-row [role="status"]').textContent).toBe('You currently do not have read access to this file.');
+ expect(loadAggregatedDatasets).toHaveBeenCalledTimes(1);
+});
+
+test('an unconfirmed download offers a fresh retry without reporting a revoked grant', async () => {
+ await act(async () => root.render(<Preview />));
+ await act(async () => host.querySelector('.catalog-card').click());
+ const file = host.querySelector('.detail-file-row button');
+ session.fetch.mockClear().mockRejectedValueOnce(Error('offline'));
+ await act(async () => file.click());
+ expect(badge().textContent).toBe('Access could not be confirmed');
+ expect(file.textContent).toBe('Retry download');
+ expect(file.disabled).toBe(false);
+ session.fetch.mockResolvedValueOnce({ ok:false, status:403 });
+ await act(async () => file.click());
+ expect(file.disabled).toBe(true);
+ expect(badge().textContent).toBe('Restricted');
+});
+
+test('a denied model download disables only that distribution and keeps the readable dataset available', async () => {
+ const modelUrl = 'https://pod.example/alice/model.json';
+ const dataset = { ...rows[0], access_url_semantic_model: modelUrl };
+ loadAggregatedDatasets.mockResolvedValue({ datasets: [dataset], catalogs: [] });
+ session.fetch.mockImplementation(async (url, options) => {
+  if (options?.method === 'HEAD') return { ok:true, status:200 };
+  if (url === modelUrl) return { ok:true, status:200, headers:{ get:() => 'application/json' }, text:async () => '{}' };
+  throw Error('Unexpected request');
+ });
+ await act(async () => root.render(<Preview />));
+ await act(async () => host.querySelector('.catalog-card').click());
+ const [file, model] = host.querySelectorAll('.detail-file-row button');
+ expect(model.textContent).toBe('Download');
+ expect(model.disabled).toBe(false);
+ session.fetch.mockClear().mockResolvedValue({ ok:false, status:403 });
+ await act(async () => model.click());
+ expect(model.disabled).toBe(true);
+ expect(file.disabled).toBe(false);
+ expect(badge().textContent).toBe('Restricted (you have access)');
+ expect(session.fetch.mock.calls.map(([url]) => url)).toEqual([modelUrl]);
+});
+
+test('only the visible open dataset is polled and closing the detail stops the checks', async () => {
+ jest.useFakeTimers();
+ try {
+  await act(async () => root.render(<Preview />));
+  session.fetch.mockClear();
+  await act(async () => host.querySelector('.catalog-card').click());
+  expect(session.fetch.mock.calls.map(([url]) => url)).toEqual([rows[0].access_url_dataset]);
+  statuses.set(rows[0].access_url_dataset, 403);
+  const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  await act(async () => jest.advanceTimersByTime(OPEN_DATASET_CHECK_INTERVAL));
+  expect(session.fetch).toHaveBeenCalledTimes(1);
+  visibility.mockRestore();
+  await act(async () => jest.advanceTimersByTime(OPEN_DATASET_CHECK_INTERVAL));
+  expect(session.fetch.mock.calls.map(([url]) => url)).toEqual([rows[0].access_url_dataset,rows[0].access_url_dataset]);
+  expect(host.querySelector('.detail-file-row button').disabled).toBe(true);
+  expect(badge().textContent).toBe('Restricted');
+  await act(async () => host.querySelector('.catalog-detail-inline button[aria-label="Close"]').click());
+  await act(async () => jest.advanceTimersByTime(OPEN_DATASET_CHECK_INTERVAL));
+  expect(session.fetch).toHaveBeenCalledTimes(2);
+ } finally { jest.restoreAllMocks(); jest.useRealTimers(); }
 });

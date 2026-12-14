@@ -1,3 +1,4 @@
+import './styles.css';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { getSolidDataset } from '@inrupt/solid-client';
 import CatalogWorkspace from './components/CatalogWorkspace';
@@ -19,7 +20,6 @@ import CatalogLoadingState from './components/CatalogLoadingState';
 import PrivateRegistryModal from './components/PrivateRegistryModal';
 import CatalogSurvey from './components/CatalogSurvey';
 import { I18nProvider, LanguageSelect } from './i18n';
-import './LanguageSelect.css';
 import './components/CatalogLogin.css';
 import { session } from './solidSession';
 import useCatalogDatasets from './useCatalogDatasets';
@@ -533,6 +533,7 @@ const App = ({
           initialUserInfo={headerUserInfo}
           profileLoading={checkingProfile}
           onLogin={() => setShowLoginModal(true)}
+          onRegisteredLogin={loginToSolid}
           onLoginStatusChange={setIsLoggedIn}
           onWebIdChange={setWebId}
           onUserInfoChange={({ name, email }) => {

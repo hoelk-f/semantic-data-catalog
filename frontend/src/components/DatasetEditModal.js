@@ -8,7 +8,7 @@ import {multipleThemesEnabled} from "../catalogMetadata";
 import {CatalogMetadataFields} from "./CatalogMetadata";
 import {metadataIssues, metadataLabel, metadataSelection, allDatasetThemes} from "../catalogMetadata";
 import { useI18n } from "../i18n";
-import { loadAggregatedDatasets, updateDataset, updateDatasetSeries } from "../solidCatalog";
+import { writableCatalogContext, loadAggregatedDatasets, updateDataset, updateDatasetSeries } from "../solidCatalog";
 import {
   getSolidDataset,
   getThing,
@@ -174,12 +174,6 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
     loadProfileAndFiles();
   }, [session]);
 
-  const getPodRoot = () => {
-    if (!session.info.webId) return "";
-    const base = session.info.webId.split("/profile/")[0];
-    return base.endsWith("/") ? base : `${base}/`;
-  };
-
   const normalizeUploadPath = (value, fallback = "/") => {
     if (!value) return fallback;
     let path = value.trim();
@@ -199,7 +193,7 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
   };
 
   const ensureUploadContainer = async (path) => {
-    const root = getPodRoot();
+    const { podRoot: root } = await writableCatalogContext(session);
     if (!root) throw new Error("Missing pod root.");
     const normalized = normalizeUploadPath(path);
     const uploads = `${root}${normalized.replace(/^\//, "")}`;

@@ -6,6 +6,7 @@ import LoginScreen from './components/LoginScreen';
 import { restoreSession } from './solidSession';
 import { standaloneCatalogBase } from './standaloneRoutes';
 import { markSafariBrowser } from './safariDetection';
+import './LanguageSelect.css';
 import './LoginScreen.css';
 
 

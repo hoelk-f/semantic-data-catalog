@@ -137,6 +137,9 @@ const enToDe = {
   "Dataset series": "Datensatzreihen",
   "Checking access...": "Zugriff wird geprüft...",
   "Access could not be confirmed": "Zugriff konnte nicht bestätigt werden",
+  "You currently do not have read access to this file.": "Du hast aktuell keinen Lesezugriff auf diese Datei.",
+  "The download could not be confirmed. Please try again.": "Der Download konnte nicht bestätigt werden. Bitte versuche es erneut.",
+  "Retry download": "Download erneut versuchen",
   "Access granted": "Zugriff vorhanden",
   "Clear search": "Suche leeren",
   "Filters": "Filter",
@@ -220,7 +223,7 @@ const enToDe = {
   "Loading...": "Wird geladen...",
   "Loading your personal catalog workspace …":
     "Dein persönlicher Katalogbereich wird geladen …",
-  "Semantic Data Catalog": "Semantischer Datenkatalog",
+  "Semantic Data Catalog": "Semantic Data Catalog",
   "Some catalog sources could not be loaded. Please try again.":
     "Einige Katalogquellen konnten nicht geladen werden. Bitte versuche es erneut.",
   "All datasets & dataset series": "Alle Datensätze und Datensatzreihen",
@@ -381,6 +384,9 @@ Object.assign(enToDe, {
   "Add WebID": "WebID hinzufügen",
   "Loading registry members...": "Registry-Mitglieder werden geladen...",
   "Members (WebIDs)": "Mitglieder (WebIDs)",
+  "Solid Pod User": "Solid-Nutzer:in",
+  "No email provided": "Keine E-Mail-Adresse angegeben",
+  "No WebID": "Keine WebID angegeben",
   "No WebIDs added yet.": "Noch keine WebIDs hinzugefügt.",
   "Registry URL": "Registry-URL",
   "Remove WebID": "WebID entfernen",

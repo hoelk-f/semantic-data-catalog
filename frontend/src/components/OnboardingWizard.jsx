@@ -471,7 +471,7 @@ export default function OnboardingWizard({
   }
 
   return (
-    <div className="onboarding-wrap">
+    <div className="catalog-onboarding onboarding-wrap">
       <div className="onboarding-card">
         <div className="onboarding-header">
           <div>

@@ -19,7 +19,7 @@ export default function LoginIssuerModal({ onClose, onLogin, LoginScreenComponen
     <button type="button" className="catalog-icon-button catalog-login-close" aria-label={t('Close')} onClick={onClose}>×</button>
     <div aria-busy={busy}>
       <fieldset disabled={busy}>
-        <Screen onLogin={login} defaultIssuer={process.env.REACT_APP_OIDC_ISSUER || 'https://solid-community-server.tmdt.info'} />
+        <Screen onLogin={login} onRegisterLogin={onLogin} defaultIssuer={process.env.REACT_APP_OIDC_ISSUER || 'https://solid-community-server.tmdt.info'} />
       </fieldset>
       {error && <p role="alert" className="catalog-login-error">{t(error)}</p>}
     </div>

@@ -1,10 +1,10 @@
 import { fetchCatalogResource } from '../catalogFetch';
-import { ACCESS_LABELS } from "../catalogAccess";
+import { ACCESS_LABELS, OPEN_DATASET_CHECK_INTERVAL } from "../catalogAccess";
 import useCatalogAccess from "../useCatalogAccess";
 import { readAccessRequestState } from "../accessRequestState";
 import {CatalogMetadataDetails} from "./CatalogMetadata";
 import {datasetThemes} from "../catalogView";
-import React, { useState, useEffect, useCallback, useId } from 'react';
+import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { describeModelReference, parseReferenceTriples } from "../modelReference";
 import { session } from "../solidSession";
 import RDFGraph from "./RDFGraph";
@@ -29,6 +29,7 @@ import {
   getContactPointHref,
 } from "../catalogContact";
 import { getSolidProfileEmail } from "../solidProfileContact";
+import { useI18n } from "../i18n";
 import "./DatasetDetailModal.css";
 
 const formatDate = (dateString) => {
@@ -70,9 +71,16 @@ const DatasetDetailModal = ({
   statisticsConfig,
   presentation = "modal",
 }) => {
+  const { t } = useI18n();
   const [showVisualization, setShowVisualization] = useState(false);
   const [modelReference, setModelReference] = useState(null);
+  const fileUrl = dataset?.access_url_dataset;
   const modelUrl = dataset?.access_url_semantic_model || "";
+  const datasetKey = dataset?.datasetUrl || dataset?.identifier;
+  const isPublic = Boolean(dataset?.is_public);
+  const ownerWebId = dataset?.webid;
+  const selected = useRef(dataset);
+  useEffect(() => { selected.current = dataset; }, [dataset]);
   const currentModel = modelReference?.url === modelUrl ? modelReference : null;
   const triples = currentModel?.triples || [];
   const modelPresentation = currentModel?.presentation || describeModelReference(modelUrl);
@@ -81,7 +89,16 @@ const DatasetDetailModal = ({
   const [, refreshAccessView] = useState(0);
   const dataAccessState = access?.state(dataset) || (dataset?.is_public ? 'public' : sessionWebId ? 'checking' : 'restricted');
   const canAccessDataset = ['public', 'available'].includes(dataAccessState);
-  const canAccessModel = ['public', 'available'].includes(access?.state(dataset, modelUrl) || (dataset?.is_public ? 'public' : sessionWebId ? 'checking' : 'restricted'));
+  const modelAccessState = access?.state(dataset, modelUrl) || (isPublic ? 'public' : sessionWebId ? 'checking' : 'restricted');
+  const canAccessModel = ['public', 'available'].includes(modelAccessState);
+  const downloads = useRef(null);
+  const [downloadIssue, setDownloadIssue] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    downloads.current = controller;
+    setDownloadIssue(null);
+    return () => controller.abort();
+  }, [access, sessionWebId, datasetKey, fileUrl, modelUrl]);
   const [ownerProfile, setOwnerProfile] = useState({
     name: "",
     email: "",
@@ -144,7 +161,10 @@ const DatasetDetailModal = ({
     if (isSeries || !modelUrl || !canAccessModel) return undefined;
     const loadReference = async () => {
       try {
-        const response = await fetchCatalogResource(session, modelUrl, { signal: controller.signal });
+        const response = await fetchCatalogResource(session, modelUrl, {
+          signal: controller.signal,
+          ...(!isPublic && { cache: 'no-store' }),
+        });
         if (!response.ok) return;
         const contentType = response.headers?.get("content-type") || "";
         let presentation = describeModelReference(modelUrl, { contentType });
@@ -164,15 +184,20 @@ const DatasetDetailModal = ({
     };
     loadReference();
     return () => { cancelled = true; controller.abort(); };
-  }, [modelUrl, canAccessModel, isSeries]);
+  }, [modelUrl, canAccessModel, isSeries, isPublic]);
 
   useEffect(() => {
-    if (!access || !dataset || isSeries) return undefined;
+    if (!access || isPublic || isSeries || !sessionWebId) return undefined;
     const unsubscribe = access.subscribe(() => refreshAccessView(value => value + 1));
-    access.check(dataset, undefined, { priority: true });
-    access.check(dataset, modelUrl, { priority: true });
-    return unsubscribe;
-  }, [access, dataset, modelUrl, isSeries]);
+    const checkOpenFiles = () => {
+      if (document.visibilityState === 'hidden' || !selected.current) return;
+      if (fileUrl) access.check(selected.current, fileUrl, { force: true, priority: true });
+      if (modelUrl && modelUrl !== fileUrl) access.check(selected.current, modelUrl, { force: true, priority: true });
+    };
+    checkOpenFiles();
+    const timer = window.setInterval(checkOpenFiles, OPEN_DATASET_CHECK_INTERVAL);
+    return () => { window.clearInterval(timer); unsubscribe(); };
+  }, [access, datasetKey, ownerWebId, fileUrl, modelUrl, isPublic, isSeries, sessionWebId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -198,13 +223,13 @@ const DatasetDetailModal = ({
     const ownerWebId = dataset?.webid || "";
 
     const fallbackProfile = {
-      name: dataset?.publisher || "Solid Pod User",
+      name: dataset?.publisher || "",
       email: getContactPointHref(
         dataset?.contact_point,
         dataset?.contact_point_type
       ).startsWith("mailto:")
         ? dataset.contact_point
-        : "No email provided",
+        : "",
       photo: "",
       webId: ownerWebId,
     };
@@ -297,7 +322,7 @@ const DatasetDetailModal = ({
     pending: canRequestAccess
       ? 'Your request has been sent. Approval by the dataset owner is pending. Click "Request Pending" to check the status. No new request will be sent.'
       : "Request pending",
-    approved: "Request approved", revoked: "Access revoked", denied: "Request denied",
+    approved: canAccessDataset ? "Request approved" : null, revoked: "Access revoked", denied: "Request denied",
     expired: "Access expired", archived: "Request closed",
     unknown: "Request status could not be confirmed.",
   }[requestState.status];
@@ -403,33 +428,39 @@ const DatasetDetailModal = ({
     if (value === 0) return value;
     return value || <span className="text-muted">N/A</span>;
   };
-  const triggerDatasetAction = () => {
-    if (datasetActionIsDownload) {
-      downloadCatalogResource({
-        session,
-        dataset,
-        resourceUrl: dataset.access_url_dataset,
-        fileName: datasetFileName,
-        eventType: CATALOG_EVENT_TYPES.datasetDownload,
-        statisticsConfig,
-      });
-      return;
-    }
-    openDatasetAccess({
-      resourceUrl: dataset.access_url_dataset,
+  const startDownload = async (resourceUrl, fileName, eventType) => {
+    const signal = downloads.current?.signal;
+    const retry = downloadIssue?.url === resourceUrl && downloadIssue.status === 'unknown';
+    setDownloadIssue(null);
+    const downloaded = await downloadCatalogResource({
+      session, dataset, resourceUrl, fileName, eventType, statisticsConfig,
+      ...(!isPublic && {
+        signal,
+        onAccessResult(status) {
+          if (signal?.aborted) return;
+          access?.recordDownloadResult(dataset, resourceUrl, status);
+          setDownloadIssue({ url: resourceUrl, status });
+        },
+      }),
     });
+    if (retry && downloaded && !signal?.aborted) {
+      access?.check(dataset, resourceUrl, { force: true, priority: true });
+    }
+  };
+  const downloadFeedback = (url, status) => {
+    if (!downloadIssue || downloadIssue.url !== url || downloadIssue.status !== status) return null;
+    return <div className="detail-file-meta" role="status">{status === 'restricted'
+      ? 'You currently do not have read access to this file.'
+      : 'The download could not be confirmed. Please try again.'}</div>;
+  };
+  const canRetryDownload = (url, status) => Boolean(url && downloadIssue?.url === url && downloadIssue.status === 'unknown' && status === 'unknown');
+  const triggerDatasetAction = () => {
+    if (datasetActionIsDownload) return startDownload(fileUrl, datasetFileName, CATALOG_EVENT_TYPES.datasetDownload);
+    openDatasetAccess({ resourceUrl: fileUrl });
   };
   const triggerModelAction = () => {
     if (modelActionIsDownload) {
-      downloadCatalogResource({
-        session,
-        dataset,
-        resourceUrl: dataset.access_url_semantic_model,
-        fileName: modelFileName,
-        eventType: CATALOG_EVENT_TYPES.semanticModelDownload,
-        statisticsConfig,
-      });
-      return;
+      return startDownload(modelUrl, modelFileName, CATALOG_EVENT_TYPES.semanticModelDownload);
     }
     openExternalLink(dataset.access_url_semantic_model);
   };
@@ -530,11 +561,11 @@ const DatasetDetailModal = ({
                     </div>
                   )}
                   <div>
-                    <div className="pod-name" translate={ownerProfile.name ? "no" : undefined}>{ownerProfile.name || "Solid Pod User"}</div>
-                    <div className="pod-meta">{ownerProfile.email || "No email provided"}</div>
+                    <div className="pod-name" translate="no">{ownerProfile.name || t("Solid Pod User")}</div>
+                    <div className="pod-meta" translate="no">{ownerProfile.email || t("No email provided")}</div>
                     <div className="pod-meta pod-webid">
                       <i className="fa-solid fa-link"></i>
-                      <span>{ownerProfile.webId || "No WebID"}</span>
+                      <span translate="no">{ownerProfile.webId || t("No WebID")}</span>
                     </div>
                   </div>
                 </div>
@@ -554,13 +585,14 @@ const DatasetDetailModal = ({
                         <div className="detail-file-meta">
                           Access: {accessRightsValue}
                         </div>
+                        {downloadFeedback(fileUrl, dataAccessState)}
                       </div>
                       <button
                         className="detail-download-button"
                         onClick={triggerDatasetAction}
-                        disabled={!canAccessDataset || !dataset.access_url_dataset}
+                        disabled={!fileUrl || (!canAccessDataset && !canRetryDownload(fileUrl, dataAccessState))}
                       >
-                        {datasetActionIsDownload ? "Download" : "Open"}
+                        {canRetryDownload(fileUrl, dataAccessState) ? "Retry download" : datasetActionIsDownload ? "Download" : "Open"}
                       </button>
                     </div>
 
@@ -575,13 +607,14 @@ const DatasetDetailModal = ({
                           <div className="detail-file-meta">
                             <span>Format:</span>{" "}<span translate={modelPresentation.format === "Not specified" ? undefined : "no"}>{modelPresentation.format}</span>
                           </div>
+                          {downloadFeedback(modelUrl, modelAccessState)}
                         </div>
                         <button
                           className="detail-download-button"
                           onClick={triggerModelAction}
-                          disabled={!canAccessModel}
+                          disabled={!canAccessModel && !canRetryDownload(modelUrl, modelAccessState)}
                         >
-                          {modelActionIsDownload ? "Download" : "Open"}
+                          {canRetryDownload(modelUrl, modelAccessState) ? "Retry download" : modelActionIsDownload ? "Download" : "Open"}
                         </button>
                       </div>
                     )}

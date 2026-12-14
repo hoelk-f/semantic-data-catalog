@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBookOpen } from "@fortawesome/free-solid-svg-icons";
+import AccountEntry from "../standalone/AccountEntry";
+import { useI18n } from "../i18n";
 import { session } from "../solidSession";
 import { standaloneCatalogBase } from "../standaloneRoutes";
 import {
@@ -41,8 +43,10 @@ const HeaderBar = ({
   initialUserInfo,
   profileLoading = false,
   onLogin,
+  onRegisteredLogin,
   catalogViewControl,
 }) => {
+  const { language, t } = useI18n();
   const [userInfo, setUserInfo] = useState(initialUserInfo || {
     loggedIn: Boolean(session.info.isLoggedIn),
     name: '',
@@ -129,7 +133,7 @@ const HeaderBar = ({
         <div className="header-title">
           <a data-standalone-brand href={standaloneCatalogBase(window.location.pathname) + '/'}>
             <FontAwesomeIcon icon={faBookOpen} className="header-icon" aria-hidden="true" />
-            <span>Semantic <span className="highlight">Data</span> Catalog</span>
+            <span translate="no">Semantic <span className="highlight">Data</span> Catalog</span>
           </a>
         </div>
       </div>
@@ -157,10 +161,11 @@ const HeaderBar = ({
         ) : (
           <div className="catalog-header-guest">
             {languageControl}
+            {onRegisteredLogin && <AccountEntry language={language} onLogin={onRegisteredLogin} />}
             <button
               className="catalog-header-login"
               type="button"
-              aria-label="Login"
+              aria-label={t("Login")}
               onClick={onLogin}
             >
               <i className="fa-solid fa-right-to-bracket mr-1"></i> Login

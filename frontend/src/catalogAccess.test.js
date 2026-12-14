@@ -34,6 +34,18 @@ test('a readable model does not establish access to the data file', async () => 
  await store.check(dataset,'https://pod.example/alice/model.ttl'); await store.check(dataset);
  expect(store.state(dataset)).toBe('restricted'); expect(store.state(dataset,'https://pod.example/alice/model.ttl')).toBe('available');
 });
+test('a late successful HEAD cannot undo a denied download for the same file', async () => {
+ await store.check(dataset);
+ let finish;
+ session.fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+ const oldProbe = store.check(dataset, undefined, { force: true });
+ await flush();
+ store.recordDownloadResult(dataset, dataset.access_url_dataset, 'restricted');
+ finish(response(200));
+ expect(await oldProbe).toBe('restricted');
+ expect(store.state(dataset)).toBe('restricted');
+ expect(await store.check(dataset)).toBe('restricted');
+});
 test('requests are bounded, deduplicated and prioritize visible queued rows', async () => {
  store.dispose(); store=createCatalogAccess({session,webId:bob,concurrency:1});
  const finish=[];session.fetch.mockImplementation(()=>new Promise(resolve=>finish.push(resolve)));
