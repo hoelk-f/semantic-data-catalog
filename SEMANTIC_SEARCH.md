@@ -2,8 +2,8 @@
 
 The search index is a derived, public-only copy of the configured registry's
 catalog metadata and semantic models. Solid Pods remain the source of truth.
-The normal catalog continues to use the user's selected registries; search uses
-the single registry configured on the **backend**, independently of that selection.
+Each configured registry has its own search database. The backend maps
+a selected registry URL to its preconfigured store.
 
 ## Deployment
 
@@ -54,19 +54,24 @@ bounded. No service credentials, remote JSON-LD contexts, ontology imports, or
 inference are used. A model URL with a fragment is fetched once at its document
 URL, preserving original RDF IRIs and the final URL as the parser base.
 
-Conditional HTTP reads reuse unchanged documents. Each completed pass replaces
-the entire snapshot in one TDB2 update transaction. Removed members, removed
+Conditional HTTP reads reuse unchanged documents. One indexer per store compares
+the new source digests and membership links with the last committed manifest.
+Digests for redirected documents include the final base IRI. The indexer replaces
+only changed source graphs, drops missing graphs and updates the manifest in one
+TDB2 transaction. Unchanged passes renew the status and expiry while keeping
+the same revision. A restart or ambiguous write timeout triggers the same
+comparison against the persisted manifest. Removed members, removed
 links, deleted metadata and inaccessible models therefore disappear on the next
 completed pass. A shared model remains while another eligible dataset references
 it. Document failures produce a partial index; their old content is not reused.
 
 An incomplete registry read aborts the pass rather than treating missing entries
-as departures. The prior snapshot is queryable only until its `expiresAt` time;
-the API refuses stale snapshots. The default maximum age is 15 minutes. A stopped
+as departures. The API refuses to serve the prior snapshot after its
+`expiresAt` time. The default maximum age is 15 minutes. A stopped
 indexer therefore cannot leave an indefinitely searchable old index. Monitor the
-status endpoint and indexer logs. Changes are eventually visible, not synchronous
-with a Profile Manager checkbox; the default interval is five minutes plus crawl
-time. Do not run overlapping indexers for the same store.
+status endpoint and indexer logs. The default interval between the starts
+of two passes is five minutes. Longer crawls delay the next pass.
+Run exactly one writer per store.
 
 For a manual refresh, stop the scheduled indexer before using the one-shot mode:
 
@@ -81,12 +86,43 @@ total source content to 64 MB, and the
 stored snapshot to approximately 200,000 triples. Sources exceeding a limit are
 reported; an incomplete registry cannot publish a replacement snapshot.
 
+## Controlling TDB2 disk use
+
+TDB2 can retain allocated space after data is replaced, even for small status
+updates. The catalog Fuseki image loads an in-process maintenance module. It
+measures the allocated size of the active generation in each local catalog
+store. It skips unrelated services and checks the location against the service
+name. No administrative endpoint or shared database process is required.
+
+| Fuseki environment variable | Default | Purpose |
+| --- | ---: | --- |
+| `CATALOG_COMPACT_INTERVAL_SECONDS` | 3600 | Delay until the first check and between checks |
+| `CATALOG_COMPACT_THRESHOLD_MIB` | 512 | Minimum allocated MiB per active generation to trigger compaction |
+
+Jena copies the current data to a new generation and retires the previous
+generation after a successful switch. Reads continue during compaction and
+writes may wait. The check requires free space of twice the active size plus
+256 MiB. A failed check logs a warning and backs off for six hours per store.
+The next threshold after success is at least twice the compacted size.
+Backoff and adjusted thresholds reset on restart. Storage can grow above
+the threshold between checks. Monitor the volume and the Fuseki maintenance
+log, especially after configuration changes. The indexer logs changed, removed
+and unchanged graph counts per registry.
+
+To verify a built image with temporary databases, run
+`python3 fuseki/test-maintenance.py IMAGE`. Never point a second Fuseki or
+offline TDB2 tool at a running store. Keep the public search stores separate
+from PLASMA and from the Solid Pods.
+
 ## Query contract
 
 `GET /api/semantic-search/status` returns the fixed registry, dataspace ID,
 `disabled|initializing|ready|partial|stale|unavailable`, timestamps, counts, and up
 to 100 public source errors. `POST /api/semantic-search/query` accepts only
-`{"query":"..."}`. No client-supplied registry or endpoint is accepted.
+`{"query":"..."}`. When `CATALOG_REGISTRIES_JSON` is set, both endpoints
+require a `registry` query parameter matching one configured registry URL.
+Clients cannot choose a Fuseki endpoint. A single fixed store also supports
+requests without a registry parameter.
 
 Supported query forms: SELECT and ASK (SPARQL Results JSON), CONSTRUCT and
 DESCRIBE (Turtle). Queries are limited to 32,000 characters, 15 seconds in Fuseki,

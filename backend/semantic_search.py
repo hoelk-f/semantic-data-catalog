@@ -1,5 +1,6 @@
 """Instance-bound public search gateway. Fuseki is reachable only on an internal network."""
 import json
+import logging
 import os
 import re
 import threading
@@ -13,10 +14,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from pyparsing import ParseResults
-from rdflib import Literal, Namespace, URIRef
+from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.plugins.sparql.parser import parseQuery
 from rdflib.plugins.sparql.parserutils import CompValue
 from rdflib.plugins.sparql.algebra import translateQuery
+
+from semantic_fetch import document_url
 
 SEARCH = Namespace("https://w3id.org/solid-dataspace/search#")
 INDEX_GRAPH = URIRef("urn:solid-dataspace:semantic-search:index")
@@ -119,15 +122,59 @@ class FusekiStore:
         except (ValueError, KeyError, TypeError) as error:
             raise HTTPException(503, "Search index status is invalid.") from error
 
+    def _manifest(self):
+        # Read the last committed manifest, including after a restart or an
+        # ambiguous HTTP timeout. Never advance an in-memory copy on failure.
+        query = f"CONSTRUCT {{ ?s ?p ?o }} WHERE {{ GRAPH <{INDEX_GRAPH}> {{ ?s ?p ?o }} }}"
+        data = self.request("/query", query, "application/sparql-query", "application/n-triples",
+                            max_bytes=self.settings.max_source_bytes)
+        return Graph().parse(data=data, format="nt")
+
     def publish(self, graphs, state):
-        # One update request / one TDB2 transaction: readers see old OR new state.
-        index = graphs[INDEX_GRAPH]
-        index.set((STATE, SEARCH.state, Literal(json.dumps(state))))
-        blocks = []
-        for name, graph in graphs.items():
-            blocks.append(f"GRAPH {name.n3()} {{\n{graph.serialize(format='nt')}\n}}")
-        self.request("/update", "DROP ALL; INSERT DATA {\n" + "\n".join(blocks) + "\n}",
-                     "application/sparql-update", "text/plain")
+        """One writer per store. Publish removals, additions and freshness atomically."""
+        old = self._manifest()
+        current = graphs[INDEX_GRAPH]
+        # Only the indexer owns this graph. Its links may change even if
+        # every individual document has the same digest (e.g. new owner).
+        previous_status = old.value(STATE, SEARCH.state, any=False)
+        old.remove((STATE, SEARCH.state, None))
+        before = dict(old.subject_objects(SEARCH.digest))
+        after = dict(current.subject_objects(SEARCH.digest))
+        if set(after) != graphs.keys() - {INDEX_GRAPH}:
+            raise ValueError("Incomplete source manifest")
+        changed = {name for name, digest in after.items() if before.get(name) != digest}
+        removed = before.keys() - after.keys()
+        deleted_links = old - current
+        added_links = current - old
+
+        # A check of unchanged public sources still renews the expiration.
+        # Failures at the registry boundary never reach publish().
+        new_state = dict(state)
+        if previous_status is not None and not deleted_links and not added_links:
+            previous = json.loads(str(previous_status))
+            if (previous.get("registryUrl"), previous.get("dataspaceId")) == (
+                    state["registryUrl"], state["dataspaceId"]):
+                new_state["revision"] = previous["revision"]
+        added_links.add((STATE, SEARCH.state, Literal(json.dumps(new_state))))
+        ops = []
+        for name in sorted(removed | changed):
+            if not isinstance(name, URIRef) or document_url(name) != str(name):
+                raise ValueError("Invalid source graph IRI")
+            ops.append(f"DROP SILENT GRAPH {name.n3()}")
+        status_pattern = f"GRAPH <{INDEX_GRAPH}> {{ <{STATE}> <{SEARCH.state}> ?status }}"
+        ops.append("DELETE WHERE { " + status_pattern + " }")
+        if deleted_links:
+            ops.append("DELETE DATA { GRAPH " + INDEX_GRAPH.n3() + " {\n" +
+                       deleted_links.serialize(format="nt") + "\n} }")
+        blocks = [f"GRAPH <{INDEX_GRAPH}> {{\n{added_links.serialize(format='nt')}\n}}"]
+        for name in sorted(changed):
+            if graphs[name]:
+                blocks.append(f"GRAPH {name.n3()} {{\n{graphs[name].serialize(format='nt')}\n}}")
+        ops.append("INSERT DATA {\n" + "\n".join(blocks) + "\n}")
+        self.request("/update", ";\n".join(ops), "application/sparql-update", "text/plain")
+        state["revision"] = new_state["revision"]
+        logging.info("Index %s: %d changed, %d removed, %d unchanged source graphs",
+                     self.settings.dataspace_id, len(changed), len(removed), len(after) - len(changed))
 
 
 def validate_query(query):

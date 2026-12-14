@@ -141,7 +141,15 @@ class PublicRdfFetcher:
                     graph = Graph().parse(data=body, publicID=target, format="nt" if media_type == "application/n-triples" else "turtle")
                 except Exception as error:
                     raise FetchError("Invalid Turtle/N-Triples metadata.", kind="parse", status_code=422) from error
-                doc = Document(graph, hashlib.sha256(body).hexdigest(), response_headers.get("etag", ""), response_headers.get("last-modified", ""), len(body))
+                # The final base IRI affects resolution of relative IRIs even when
+                # the body is unchanged. Keep direct-document hashes compatible
+                # with the original on-disk manifest.
+                digest = hashlib.sha256()
+                if target != url:
+                    digest.update(target.encode("utf-8") + b"\0")
+                digest.update(body)
+                doc = Document(graph, digest.hexdigest(), response_headers.get("etag", ""),
+                               response_headers.get("last-modified", ""), len(body))
                 self.cache[url] = doc
                 return doc
             raise FetchError("Too many redirects.")
