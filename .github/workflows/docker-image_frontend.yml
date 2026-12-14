@@ -3,6 +3,7 @@ name: Docker Hub Frontend
 on:
   push:
     branches: ["main"]
+    paths: ["frontend/**"]
   workflow_dispatch:
 
 concurrency:
