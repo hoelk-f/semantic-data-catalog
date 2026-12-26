@@ -2,9 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { getContainedResourceUrlAll, getSolidDataset } from "@inrupt/solid-client";
 import { session } from "../solidSession";
 
-const DATASET_EXTENSIONS = ["csv", "json", "geojson", "ttl", "jsonld", "rdf", "xml", "pdf", "docx", "txt"];
-const SEMANTIC_MODEL_EXTENSIONS = ["ttl"];
-
 const getPodRootFromWebId = (webId) => {
   if (!webId) return "";
 
@@ -51,14 +48,11 @@ export default function PodResourcePicker({
   resourceType = "dataset",
   selectedUrl = "",
   selectedUrls = [],
+  initialFolder = "",
   onSelect,
   webId,
 }) {
   const effectiveWebId = webId || session.info.webId;
-  const allowedExtensions = useMemo(
-    () => new Set(resourceType === "semanticModel" ? SEMANTIC_MODEL_EXTENSIONS : DATASET_EXTENSIONS),
-    [resourceType]
-  );
   const rootUrl = useMemo(() => getPodRootFromWebId(effectiveWebId), [effectiveWebId]);
   const cacheRef = useRef(new Map());
   const [currentUrl, setCurrentUrl] = useState("");
@@ -67,10 +61,12 @@ export default function PodResourcePicker({
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const isSelectableResource = useCallback(
-    (url) => allowedExtensions.has(getExtension(url)),
-    [allowedExtensions]
-  );
+  const isSelectableResource = useCallback(url => {
+    if (resourceType === "semanticModel") return isTtlResource(url);
+    // Dataset formats can be entered manually. Keep Pod control documents out of the picker.
+    const name = getResourceName(url);
+    return !name.startsWith(".") && !/\.(acl|acr|meta)$/i.test(name);
+  }, [resourceType]);
 
   const mapEntries = useCallback(
     (containerUrl, urls) =>
@@ -128,8 +124,10 @@ export default function PodResourcePicker({
       setEntries([]);
       return;
     }
-    loadContainer(rootUrl, true);
-  }, [rootUrl, loadContainer]);
+    // Only open a relative container inside the current user's own Pod.
+    const folder = /^(?:[a-zA-Z0-9_-]+\/)+$/.test(initialFolder) ? initialFolder : "";
+    loadContainer(rootUrl + folder, true);
+  }, [rootUrl, initialFolder, loadContainer]);
 
   const crumbs = useMemo(() => {
     if (!rootUrl || !currentUrl) return [];

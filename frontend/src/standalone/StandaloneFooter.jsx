@@ -12,8 +12,7 @@ function LegalDialog({ page, locale, onClose }) {
     return () => { if (dialog.open) dialog.close(); if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true }); };
   }, []);
   return createPortal(<dialog ref={ref} className="ds-legal-dialog" aria-label={copy[page]} aria-modal="true" lang={locale} translate="no" data-i18n-skip
-    onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
-    onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}>
     <div className="ds-legal-dialog__layout">
       <header><h2>{copy[page]}</h2><button type="button" aria-label={locale === "de" ? "Schließen" : "Close"} onClick={onClose}>×</button></header>
       <article tabIndex={0}>

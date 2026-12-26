@@ -1,16 +1,27 @@
+.dataset-add-modal { --catalog-placeholder: #757575; }
+.dataset-add-modal .form-control::placeholder,
+.dataset-add-modal .catalog-theme-tags input::placeholder {
+  color: var(--catalog-placeholder); opacity: 1;
+}
+.catalog-modal .dataset-add-modal .form-control.catalog-placeholder { color: var(--catalog-placeholder); }
+.catalog-access-select option { color: var(--catalog-ink); }
+
 .catalog-access-field, .catalog-theme-tags { margin-bottom: 16px; }
 .catalog-access-select { position: relative; }
 .catalog-modal .catalog-access-select select.form-control {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
   display: block; width: 100%; min-height: 44px; height: auto;
-  padding: 10px 42px; line-height: 1.5; background: #fff; color: inherit;
+  padding: 10px 42px; line-height: 1.5; background: #fff; color: var(--catalog-ink);
   border: 1px solid var(--catalog-outline); border-radius: 10px; font-family: inherit;
 }
+.dataset-add-modal .input-icon-date,
 .catalog-access-select .catalog-access-icon, .catalog-access-select .catalog-access-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; color: #60728f;
   width: 16px; height: 16px;
 }
-.catalog-access-select .catalog-access-icon { left: 14px; }
+.dataset-add-modal .input-icon-date, .catalog-access-select .catalog-access-icon { left: 14px; }
+.dataset-add-modal .form-control[type="date"] { min-height: 44px; }
+.dataset-add-modal input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; margin: 0; }
 .catalog-access-select .catalog-access-arrow { right: 14px; width: 12px; }
 .catalog-theme-tags-box {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px;
@@ -32,4 +43,16 @@
 @media (max-width: 699px) {
   .catalog-theme-tags-box input { font-size: 16px; min-height: 44px; }
   .catalog-theme-tag button, .catalog-theme-add, .catalog-theme-suggestions button { min-height: 44px; }
+}
+
+.catalog-required-mark { color: #b3261e; font-weight: 700; margin-inline-start: .22em; }
+.catalog-required-hint { margin: 0 0 12px; font-size: 13px; color: var(--catalog-muted); }
+.catalog-required-hint .catalog-required-mark { margin-inline-start: 0; }
+.catalog-form-error { color: #b3261e; font-size: 14px; font-weight: 600; margin-right: auto; }
+.catalog-modal .catalog-required-heading:focus { outline: 2px solid var(--catalog-blue); outline-offset: 3px; }
+.catalog-media-type { margin-top: 16px; }
+.catalog-media-type .form-group { margin-bottom: 0; }
+.catalog-media-type .form-label-compact { overflow-wrap: anywhere; }
+.catalog-modal .catalog-media-type input[readonly] {
+  background: var(--catalog-canvas); color: var(--catalog-muted);
 }

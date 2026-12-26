@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import LoginScreen from './components/LoginScreen';
-import { restoreSession } from './solidSession';
+import { restoreSession, session, setSession } from './solidSession';
+import { createTabSolidSession } from './standalone/tabSolidSession';
 import { standaloneCatalogBase } from './standaloneRoutes';
 import { markSafariBrowser } from './safariDetection';
 import './LanguageSelect.css';
@@ -20,7 +21,11 @@ const rootElement = document.getElementById('root');
 
 // Ensure the Solid session is restored before rendering the application so
 // that components relying on authentication have the correct state on load.
-restoreSession().finally(() => {
+setSession(createTabSolidSession(session, window));
+restoreSession().catch(() => {
+  // Avoid logging callback parameters or credentials. A reload can retry a network failure.
+  console.warn('Could not restore the Solid session.');
+}).then(() => {
   if (rootElement) {
     const root = ReactDOM.createRoot(rootElement);
     root.render(

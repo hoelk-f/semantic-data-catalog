@@ -21,3 +21,7 @@
 .semantic-search-errors { margin: 1rem 0; overflow-wrap: anywhere; }
 .semantic-search-rdf { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 36rem; overflow: auto; background: #f8fafc; padding: 1rem; }
 @media (max-width: 600px) { .semantic-search { padding: 1rem; } .semantic-search-examples { align-items: stretch; flex-direction: column; gap: .5rem; } }
+
+.semantic-search-scope { margin-block: .4rem .8rem; color: inherit; font-size: .9rem; }
+.semantic-search-scope summary { cursor: pointer; }
+.semantic-search-scope ul { margin-block: .4rem; padding-inline-start: 1.25rem; }

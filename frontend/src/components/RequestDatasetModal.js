@@ -2,7 +2,7 @@ import CatalogModal from "./CatalogModal";
 import { useI18n } from "../i18n";
 import React, { useState } from 'react';
 import { session } from "../solidSession";
-import { sendAccessRequest } from "../accessRequestState";
+import { isElementDistribution, sendAccessRequest } from "../accessRequestState";
 
 const RequestDatasetModal = ({ dataset, sessionWebId, userName, userEmail, onClose, onSuccess }) => {
   const { t } = useI18n();
@@ -60,6 +60,9 @@ const RequestDatasetModal = ({ dataset, sessionWebId, userName, userEmail, onClo
             <p className="mb-3">
               To submit a request, please include a short background explaining why you need this dataset.
             </p>
+            {isElementDistribution(dataset.access_url_dataset) && (
+              <p className="mb-3">{t("Approval gives your WebID read access to this dataset only.")}</p>
+            )}
             <textarea
               autoFocus
               aria-label={t("Required message...")}

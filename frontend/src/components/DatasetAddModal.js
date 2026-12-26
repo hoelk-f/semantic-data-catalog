@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { session } from "../solidSession";
 import CatalogModal from "./CatalogModal";
-import ThemeTags from "./ThemeTags";
-import AccessRightsSelect from "./AccessRightsSelect";
-import {datasetThemes} from "../catalogView";
-import {multipleThemesEnabled} from "../catalogMetadata";
+import {DatasetFields, MediaTypeFields, RequiredHeading, useDatasetForm, useMediaTypes} from "./DatasetFormFields";
+import {RequiredHint} from "./RequiredField";
+import {resourceName} from "../datasetMediaType";
 import {CatalogMetadataFields} from "./CatalogMetadata";
 import {metadataIssues, metadataLabel, metadataSelection} from "../catalogMetadata";
 import { useI18n } from "../i18n";
@@ -23,26 +22,26 @@ import PodResourcePicker, { isTtlResource } from "./PodResourcePicker";
 
 const DatasetAddModal = ({ onClose, fetchDatasets }) => {
   const { t, language } = useI18n();
-  const themeTagsRef = useRef(null);
-  const multipleThemes = multipleThemesEnabled();
+  const {themeTagsRef, validate, bodyProps, feedback} = useDatasetForm();
+  // A test deployment can seed a fresh draft for one authenticated presenter.
+  const preset = globalThis.window?._env_?.CATALOG_DATASET_DEMO;
+  const demo = session.info.isLoggedIn && preset?.webId && session.info.webId === preset.webId ? preset : null;
   const [newDataset, setNewDataset] = useState({
-    title: '',
-    description: '',
-    issued: '',
+    title: demo?.title || '',
+    description: demo?.description || '',
+    issued: demo?.issued || '',
     modified: '',
     publisher: '',
     contact_point: '',
-    access_url_dataset: '',
     access_url_semantic_model: '',
-    file_format: '',
     distribution_access_type: 'download',
-    theme: '',
+    theme: demo?.theme || '',
     is_public: true
   });
 
   const [loading, setLoading] = useState(false);
-  const [datasetSource, setDatasetSource] = useState("upload");
-  const [modelSource, setModelSource] = useState("upload");
+  const [datasetSource, setDatasetSource] = useState(demo?.dataFolder ? "pod" : "upload");
+  const [modelSource, setModelSource] = useState(demo?.modelFolder ? "pod" : "upload");
   const [datasetUpload, setDatasetUpload] = useState({ files: [], urls: [], error: "" });
   const [modelUpload, setModelUpload] = useState({ file: null, url: "", error: "" });
   const [selectedDatasetUrls, setSelectedDatasetUrls] = useState([]);
@@ -60,13 +59,10 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
   const externalDatasetUrls = Array.from(new Set(
     (externalDatasetLinks || []).map((url) => url.trim()).filter(Boolean)
   ));
-  const selectedDatasetResourceUrls = datasetSource === "pod"
-    ? selectedDatasetUrls
-    : datasetSource === "upload"
-      ? datasetUploadFiles.map((file, index) => `upload:${index}:${file.name}:${file.size}:${file.lastModified}`)
-      : externalDatasetUrls;
-  const isAutomaticSeries = selectedDatasetResourceUrls.length > 1;
-  const hasRequiredFields = selectedDatasetResourceUrls.length > 0;
+  const sources = datasetSource === "upload" ? datasetUploadFiles
+    : datasetSource === "pod" ? selectedDatasetUrls : externalDatasetUrls;
+  const isAutomaticSeries = sources.length > 1;
+  const mediaTypes = useMediaTypes(sources, {existingDatasets});
   const requiresPublicAccess = datasetSource === "external";
 
   useEffect(() => {
@@ -82,9 +78,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         const profileDataset = await getSolidDataset(session.info.webId, { fetch: session.fetch });
         const profile = getThing(profileDataset, session.info.webId);
 
-        const name = getStringNoLocale(profile, FOAF.name) ||
-                     getStringNoLocale(profile, VCARD.fn) || "Solid Pod User";
-
+        const name = getStringNoLocale(profile, FOAF.name)?.trim() || getStringNoLocale(profile, VCARD.fn)?.trim() || "";
         const emailNodes = getUrlAll(profile, VCARD.hasEmail);
         let email = "";
 
@@ -96,15 +90,12 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           }
         }
 
-        setNewDataset(prev => ({
-          ...prev,
-          publisher: name,
-          contact_point: email
-        }));
         setSolidUserName(name);
         setWebId(session.info.webId);
         setNewDataset(prev => ({
           ...prev,
+          publisher: name,
+          contact_point: email,
           webid: session.info.webId
         }));
 
@@ -149,51 +140,18 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     loadExistingDatasets();
   }, [session]);
 
-  const inferMediaType = (value) => {
-    if (!value) return "";
-    const lowered = value.toLowerCase();
-    if (lowered.endsWith(".csv")) return "text/csv";
-    if (lowered.endsWith(".json")) return "application/json";
-    if (lowered.endsWith(".geojson")) return "application/geo+json";
-    if (lowered.endsWith(".jsonld") || lowered.endsWith(".json-ld")) return "application/ld+json";
-    if (lowered.endsWith(".ttl")) return "text/turtle";
-    if (lowered.endsWith(".rdf") || lowered.endsWith(".xml")) return "application/rdf+xml";
-    if (lowered.endsWith(".pdf")) return "application/pdf";
-    if (lowered.endsWith(".docx")) {
-      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    }
-    if (lowered.endsWith(".txt")) return "text/plain";
-    return "application/octet-stream";
-  };
-
   const uniqueUrls = (urls) => Array.from(new Set((urls || []).filter(Boolean)));
 
-  const getFileNameFromUrl = (url) => {
-    if (!url) return "Dataset";
-    const cleanUrl = url.split(/[?#]/)[0];
-    return decodeURIComponent(cleanUrl.split("/").filter(Boolean).pop() || "Dataset");
-  };
-
   const getDatasetTitleFromUrl = (url) => {
-    const fileName = getFileNameFromUrl(url);
+    const fileName = resourceName(url) || "Dataset";
     return fileName.replace(/\.[^.]+$/, "") || fileName || "Dataset";
   };
 
   const findExistingDatasetForResource = (resourceUrl) =>
     existingDatasets.find((item) => item.access_url_dataset === resourceUrl);
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    const inferredMediaType =
-      name === 'access_url_dataset' ? inferMediaType(value) : '';
-
-    setNewDataset(prev => ({
-      ...prev,
-      [name]: value,
-      ...(name === 'access_url_dataset' ? {
-        file_format: inferredMediaType !== "application/octet-stream" ? inferredMediaType : ""
-      } : {})
-    }));
+  const handleInputChange = ({target: {name, value}}) => {
+    setNewDataset(prev => ({ ...prev, [name]: value }));
   };
 
   const handleDatasetSourceChange = (next) => {
@@ -207,8 +165,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     }
     setNewDataset(prev => ({
       ...prev,
-      access_url_dataset: "",
-      file_format: "",
       distribution_access_type: "download",
       is_public: next === "external" || modelSource === "external" ? true : prev.is_public,
     }));
@@ -258,7 +214,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     return uploads;
   };
 
-  const uploadFile = async (file, pathOverride) => {
+  const uploadFile = async (file, pathOverride, mediaType) => {
     if (!file) return "";
     const uploads = await ensureUploadContainer(pathOverride);
     const safeName = encodeURIComponent(file.name || `upload-${Date.now()}`);
@@ -266,7 +222,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     const res = await session.fetch(targetUrl, {
       method: "PUT",
       headers: {
-        "Content-Type": file.type || "application/octet-stream",
+        "Content-Type": mediaType || file.type || "application/octet-stream",
       },
       body: file,
     });
@@ -280,11 +236,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     const files = Array.from(event?.target?.files || []);
     setDatasetUpload({ files, urls: [], error: "" });
     setSelectedDatasetUrls([]);
-    setNewDataset(prev => ({
-      ...prev,
-      access_url_dataset: "",
-      file_format: files.length === 1 ? inferMediaType(files[0].name) : "",
-    }));
   };
 
   const handleModelFileSelect = (event) => {
@@ -321,72 +272,41 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
 
   const handleSave = async () => {
     try {
+      const pendingDataset = validate(newDataset, {
+        hasSource: sources.length > 0,
+        sourceUrls: datasetSource === "upload" ? [] : sources,
+        mediaTypes,
+        modelUrl: modelSource === "upload" ? "" : newDataset.access_url_semantic_model?.trim(),
+        hasModel: Boolean(modelSource === "upload" ? modelUpload.file : newDataset.access_url_semantic_model?.trim()),
+      });
+      if (!pendingDataset) return;
       const issues = metadataIssues(newDataset.metadataSelection || metadataSelection({}), [], true);
       if (issues.length) { alert((language === 'de' ? 'Bitte Kategorien prüfen: ' : 'Please check categories: ') + issues.map(issue => metadataLabel(issue.field.label, language)).join(', ')); return; }
+      if (datasetSource === "external") pendingDataset.is_public = true;
       setLoading(true);
-      let pendingDataset = { ...newDataset, ...(multipleThemes ? {themeTags: themeTagsRef.current.getValues()} : {}) };
-      const selectedUploadFiles = datasetUpload.files || [];
-      const plannedDatasetResourceUrls = datasetSource === "pod"
-        ? uniqueUrls(selectedDatasetUrls)
-        : datasetSource === "upload"
-          ? selectedUploadFiles.map((file, index) => `upload:${index}:${file.name}:${file.size}:${file.lastModified}`)
-          : externalDatasetUrls;
-      const plannedSaveAsSeries = plannedDatasetResourceUrls.length > 1;
 
-      if (plannedDatasetResourceUrls.length === 0) {
-        alert("Dataset link is required.");
-        return;
-      }
-      if (plannedSaveAsSeries && !pendingDataset.title.trim()) {
-        alert("Series title is required.");
-        return;
-      }
-      if (datasetSource === "external" && !pendingDataset.is_public) {
-        pendingDataset = { ...pendingDataset, is_public: true };
-      }
-      if (!pendingDataset.access_url_semantic_model && !(modelSource === "upload" && modelUpload.file)) {
-        alert("A semantic model or schema is required for each dataset.");
-        return;
-      }
-
-      if (plannedSaveAsSeries && datasetSource !== "upload") {
-        const parents = new Set(plannedDatasetResourceUrls.map(url => new URL("./", url).href));
+      if (isAutomaticSeries && datasetSource !== "upload") {
+        const parents = new Set(sources.map(url => new URL("./", url).href));
         if (parents.size !== 1) throw new Error("A series must describe files from one Solid container. Add unrelated files separately.");
-        await validateSeriesContainer(session, [...parents][0], plannedDatasetResourceUrls);
-        for (const resourceUrl of plannedDatasetResourceUrls) {
+        await validateSeriesContainer(session, [...parents][0], sources);
+        for (const resourceUrl of sources) {
           const existing = findExistingDatasetForResource(resourceUrl);
           if (existing?.datasetUrl) await validateSeriesMembers(session, [existing.datasetUrl]);
         }
       }
 
-      let uploadedDatasetUrls = [];
-      if (datasetSource === "upload" && selectedUploadFiles.length > 0) {
-        for (const file of selectedUploadFiles) {
-          uploadedDatasetUrls.push(await uploadFile(file, datasetUploadPath));
-        }
-        setDatasetUpload(prev => ({ ...prev, urls: uploadedDatasetUrls, error: "" }));
-        if (uploadedDatasetUrls.length === 1) {
-          pendingDataset = {
-            ...pendingDataset,
-            access_url_dataset: uploadedDatasetUrls[0],
-            file_format: inferMediaType(uploadedDatasetUrls[0]),
-          };
-          setNewDataset(prev => ({
-            ...prev,
-            access_url_dataset: uploadedDatasetUrls[0],
-            file_format: inferMediaType(uploadedDatasetUrls[0]),
-          }));
-        }
+      const datasetResourceUrls = [];
+      for (const media of mediaTypes) {
+        const url = datasetSource === "upload"
+          ? await uploadFile(media.source, datasetUploadPath, media.value.trim())
+          : media.source;
+        datasetResourceUrls.push(url);
+      }
+      if (datasetSource === "upload") {
+        setDatasetUpload(prev => ({ ...prev, urls: datasetResourceUrls, error: "" }));
       }
 
-      const datasetResourceUrls = datasetSource === "pod"
-        ? uniqueUrls(selectedDatasetUrls)
-        : datasetSource === "upload"
-          ? uploadedDatasetUrls
-          : externalDatasetUrls;
-      const saveAsSeries = datasetResourceUrls.length > 1;
-
-      let semanticModelUrl = pendingDataset.access_url_semantic_model;
+      let semanticModelUrl = pendingDataset.access_url_semantic_model?.trim();
       if (showSemanticModel && modelSource === "upload" && modelUpload.file && !semanticModelUrl) {
         const url = await uploadFile(modelUpload.file, modelUploadPath);
         semanticModelUrl = url;
@@ -403,9 +323,9 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         title: solidUserName ? `${solidUserName}'s Catalog` : undefined,
       });
 
-      if (saveAsSeries) {
+      if (isAutomaticSeries) {
         const memberDatasetUrls = [];
-        for (const resourceUrl of datasetResourceUrls) {
+        for (const [index, resourceUrl] of datasetResourceUrls.entries()) {
           const existingDataset = findExistingDatasetForResource(resourceUrl);
           if (existingDataset?.datasetUrl) {
             memberDatasetUrls.push(existingDataset.datasetUrl);
@@ -415,10 +335,10 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           const created = await createDataset(session, {
             ...pendingDataset,
             ...context,
-            title: getDatasetTitleFromUrl(resourceUrl),
+            title: getDatasetTitleFromUrl(resourceUrl).trim() || pendingDataset.title,
             access_url_dataset: resourceUrl,
             access_url_semantic_model: semanticModelUrl,
-            file_format: pendingDataset.file_format || inferMediaType(resourceUrl),
+            file_format: mediaTypes[index].value.trim(),
             distribution_access_type: "download",
             is_public: datasetSource === "external" ? true : pendingDataset.is_public,
             webid: webId,
@@ -430,7 +350,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           title: pendingDataset.title,
           description: pendingDataset.description,
           theme: pendingDataset.theme,
-          ...(multipleThemes ? {themeTags: pendingDataset.themeTags} : {}),
+          ...(pendingDataset.themeTags ? {themeTags: pendingDataset.themeTags} : {}),
           metadataSelection: pendingDataset.metadataSelection,
           issued: pendingDataset.issued,
           publisher: pendingDataset.publisher,
@@ -446,7 +366,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           ...context,
           access_url_dataset: resourceUrl,
           access_url_semantic_model: semanticModelUrl,
-          file_format: pendingDataset.file_format || inferMediaType(resourceUrl),
+          file_format: mediaTypes[0].value.trim(),
           webid: webId,
         });
       }
@@ -460,38 +380,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
       setLoading(false);
     }
   };
-
-  const renderInputWithIcon = (label, name, type = 'text', icon = 'fa-circle', disabled = false) => (
-    <div className="form-group position-relative mb-3">
-      <i className={`fa-solid ${icon} input-icon ${
-        type === 'textarea' ? 'input-icon-textarea' :
-        type === 'date' ? 'input-icon-date' : 'input-icon-text'
-      }`}></i>
-      {type === 'textarea' ? (
-        <textarea
-          className="form-control"
-          name={name}
-          value={newDataset[name] || ''}
-          onChange={handleInputChange}
-          placeholder={label}
-          rows={2}
-          disabled={disabled}
-          style={{ paddingLeft: '30px' }}
-        />
-      ) : (
-        <input
-          className="form-control"
-          type={type}
-          name={name}
-          value={newDataset[name] || ''}
-          onChange={handleInputChange}
-          placeholder={label}
-          disabled={disabled}
-          style={{ paddingLeft: '30px' }}
-        />
-      )}
-    </div>
-  );
 
   const renderSourceToggle = (value, onChange) => (
     <div className="source-toggle">
@@ -522,20 +410,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
   const handleRemoveDatasetUploadFile = (indexToRemove) => {
     const nextFiles = datasetUploadFiles.filter((_, index) => index !== indexToRemove);
     setDatasetUpload({ files: nextFiles, urls: [], error: "" });
-    setNewDataset(prev => ({
-      ...prev,
-      access_url_dataset: "",
-      file_format: nextFiles.length === 1 ? inferMediaType(nextFiles[0].name) : "",
-    }));
-  };
-
-  const syncExternalDatasetState = (links) => {
-    const urls = Array.from(new Set((links || []).map((url) => url.trim()).filter(Boolean)));
-    setNewDataset(prev => ({
-      ...prev,
-      access_url_dataset: urls[0] || "",
-      file_format: urls.length === 1 ? inferMediaType(urls[0]) : "",
-    }));
   };
 
   const handleExternalDatasetLinkChange = (indexToUpdate, value) => {
@@ -543,7 +417,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
       index === indexToUpdate ? value : link
     );
     setExternalDatasetLinks(nextLinks);
-    syncExternalDatasetState(nextLinks);
   };
 
   const handleAddExternalDatasetLink = () => {
@@ -554,7 +427,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     const nextLinks = externalDatasetLinks.filter((_, index) => index !== indexToRemove);
     const safeLinks = nextLinks.length > 0 ? nextLinks : [""];
     setExternalDatasetLinks(safeLinks);
-    syncExternalDatasetState(safeLinks);
   };
 
   const renderUploadBox = ({ label, accept, onFileChange, onDrop, state, inputId, hint, multiple = false, onRemoveFile }) => {
@@ -581,6 +453,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           <input
             id={inputId}
             type="file"
+            aria-required="true"
             accept={accept}
             multiple={multiple}
             onChange={onFileChange}
@@ -620,6 +493,8 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
       <input
         className="form-control"
         type="url"
+        required
+        aria-label={t(label)}
         name={name}
         value={value}
         onChange={handleInputChange}
@@ -639,6 +514,8 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           <input
             className="form-control"
             type="url"
+            aria-label={t("Direct dataset download URL") + " " + (index + 1)}
+            aria-required={externalDatasetLinks.length === 1}
             value={link}
             onChange={(event) => handleExternalDatasetLinkChange(index, event.target.value)}
             placeholder="https://..."
@@ -676,7 +553,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
             </button>
           </div>
 
-          <div className="modal-body">
+          <div className="modal-body" {...bodyProps}>
             <div className="pod-info-card mb-4">
               <div className="pod-info-left">
                 {solidUserPhoto ? (
@@ -697,34 +574,17 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
               </div>
             </div>
 
+            <RequiredHint/>
             <CatalogMetadataFields value={newDataset.metadataSelection} disabled={loading} onChange={metadataSelection => setNewDataset(previous => ({...previous, metadataSelection}))}/>
             <div className="form-section mb-4">
               <h6 className="section-title">{isAutomaticSeries ? "Dataset Series" : "General Information"}</h6>
-              {isAutomaticSeries ? (
-                <>
-                  {renderInputWithIcon("Series Title", "title", "text", "fa-layer-group")}
-                  {renderInputWithIcon("Series Description", "description", "textarea", "fa-align-left")}
-                  {multipleThemes ? <ThemeTags ref={themeTagsRef} value={newDataset.themeTags || []} onChange={themeTags => setNewDataset(prev => ({...prev, themeTags}))} suggestions={existingDatasets.flatMap(datasetThemes)} disabled={loading}/> : renderInputWithIcon("Series Theme (IRI)", "theme", "text", "fa-tags")}
-                  <label htmlFor="issued" className="form-label-compact">Issued Date</label>
-                  {renderInputWithIcon("Issued Date", "issued", "date", "fa-calendar-plus")}
-                </>
-              ) : (
-                <>
-                  {renderInputWithIcon("Title", "title", "text", "fa-heading")}
-                  {renderInputWithIcon("Description", "description", "textarea", "fa-align-left")}
-                  {multipleThemes ? <ThemeTags ref={themeTagsRef} value={newDataset.themeTags || []} onChange={themeTags => setNewDataset(prev => ({...prev, themeTags}))} suggestions={existingDatasets.flatMap(datasetThemes)} disabled={loading}/> : renderInputWithIcon("Theme", "theme", "text", "fa-tags")}
-                  {!requiresPublicAccess && (
-                    <AccessRightsSelect value={newDataset.is_public} disabled={loading} onChange={is_public => setNewDataset(prev => ({...prev, is_public}))}/>
-                  )}
-                  <label htmlFor="issued" className="form-label-compact">Issued Date</label>
-                  {renderInputWithIcon("Issued Date", "issued", "date", "fa-calendar-plus")}
-                </>
-              )}
+              <DatasetFields value={newDataset} setValue={setNewDataset} series={isAutomaticSeries}
+                existingDatasets={existingDatasets} themeTagsRef={themeTagsRef} disabled={loading}
+                showAccess={!isAutomaticSeries && !requiresPublicAccess}/>
             </div>
 
             <div className="form-section">
-              <h6 className="section-title">Dataset Resource</h6>
-              {renderInputWithIcon("Media type (e.g. application/json)", "file_format", "text", "fa-file-code")}
+              <RequiredHeading name="source" label="Data source"/>
               {renderSourceToggle(datasetSource, handleDatasetSourceChange)}
               {datasetSource === "upload" && (
                 <PodContainerPicker
@@ -735,7 +595,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
               {datasetSource === "upload" ? (
                 renderUploadBox({
                   label: "Upload dataset files",
-                  accept: ".csv,.json,.ttl,.jsonld,.rdf,.xml,.pdf,.docx,.txt",
                   onFileChange: handleDatasetFileSelect,
                   onDrop: handleDatasetDrop,
                   state: datasetUpload,
@@ -747,28 +606,21 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
                 <PodResourcePicker
                   multiple
                   resourceType="dataset"
+                  initialFolder={demo?.dataFolder}
                   selectedUrls={selectedDatasetUrls}
                   webId={webId}
-                  onSelect={(fileUrls) => {
-                    const nextUrls = uniqueUrls(fileUrls);
-                    setSelectedDatasetUrls(nextUrls);
-                    setNewDataset(prev => ({
-                      ...prev,
-                      access_url_dataset: nextUrls[0] || "",
-                      file_format: nextUrls.length === 1 ? inferMediaType(nextUrls[0]) : "",
-                    }));
-                  }}
+                  onSelect={fileUrls => setSelectedDatasetUrls(uniqueUrls(fileUrls))}
                 />
               ) : (
                 renderExternalDatasetLinks()
               )}
+              <MediaTypeFields mediaTypes={mediaTypes} disabled={loading}/>
             </div>
 
             <div className="form-section">
               <div className="section-header">
                 <div>
-                  <h6 className="section-title">Semantic model or schema</h6>
-                  <div className="text-muted">Required for each distribution</div>
+                  <RequiredHeading name="model" label="Semantic model or schema"/>
                 </div>
                 <div className="d-flex gap-2 semantic-model-actions">
                   <a
@@ -804,6 +656,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
                     <PodResourcePicker
                       label="Select Semantic Model"
                       resourceType="semanticModel"
+                      initialFolder={demo?.modelFolder}
                       selectedUrl={newDataset.access_url_semantic_model}
                       webId={webId}
                       onSelect={(fileUrl) =>
@@ -827,21 +680,11 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
           </div>
 
           <div className="modal-footer">
+            {feedback}
             <button
               className="btn btn-success"
               onClick={handleSave}
-              disabled={
-                loading ||
-                !hasRequiredFields ||
-                (isAutomaticSeries && !newDataset.title.trim())
-              }
-              title={
-                !hasRequiredFields
-                  ? "Dataset link is required"
-                  : isAutomaticSeries && !newDataset.title.trim()
-                    ? "Series title is required"
-                  : ""
-              }
+              disabled={loading}
             >
               {loading ? (
                 <i className="fa-solid fa-spinner fa-spin mr-2"></i>

@@ -414,9 +414,6 @@
 :where(.catalog-app) .input-icon-textarea {
     top: 12px;
 }
-:where(.catalog-app) .input-icon-date {
-    top: 10px;
-}
 
 :where(.catalog-app) .pod-resource-picker {
   margin-top: 12px;

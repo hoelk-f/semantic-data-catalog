@@ -11,7 +11,8 @@ export default function AccessRightsSelect({value, onChange, disabled = false}) 
     <label htmlFor={id} className="form-label-compact">{language === 'de' ? 'Zugriffsrechte' : 'Access Rights'}</label>
     <div className="catalog-access-select">
       <FontAwesomeIcon icon={value ? faGlobe : faLock} className="catalog-access-icon" aria-hidden="true"/>
-      <select id={id} name="is_public" className="form-control" value={value ? 'public' : 'restricted'} disabled={disabled} onChange={e => onChange(e.target.value === 'public')}>
+      <select id={id} name="is_public" className="form-control"
+        value={value ? 'public' : 'restricted'} disabled={disabled} onChange={e => onChange(e.target.value === 'public')}>
         <option value="public">{language === 'de' ? 'Öffentlich' : 'Public'}</option>
         <option value="restricted">{language === 'de' ? 'Eingeschränkt' : 'Restricted'}</option>
       </select>

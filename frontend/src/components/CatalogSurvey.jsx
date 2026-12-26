@@ -298,13 +298,7 @@ export default function CatalogSurvey({
 
       {open && (
         <div className="catalog-survey-layer">
-          <button
-            type="button"
-            className="catalog-survey-backdrop"
-            onClick={handleClose}
-            aria-label={t("Close feedback survey")}
-            tabIndex={-1}
-          />
+          <div className="catalog-survey-backdrop" aria-hidden="true" />
           <aside
             id="catalog-survey-drawer"
             ref={drawerRef}

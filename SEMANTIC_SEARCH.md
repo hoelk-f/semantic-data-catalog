@@ -40,17 +40,22 @@ endpoint is for the indexer; it is intentionally not exposed by the API.
 One `python -m semantic_indexer` process runs per instance. It reads membership
 documents, member WebIDs, linked catalogs, datasets/series, and all model links
 from distribution-level `dcterms:conformsTo`, with compatibility for older
-model links directly on the dataset. It follows `dcat:record` and
+model links directly on the dataset, where the Explorer also looks up
+field descriptions for automatic integration. It follows `dcat:record` and
 `foaf:primaryTopic` as well as `dcat:dataset`, `dcat:datasetSeries` and
 `dcat:seriesMember`. Distribution descriptions are metadata; the files linked
 by downloadURL/accessURL are never downloaded. Non-RDF schema references
-remain in the manifest without being imported as RDF model graphs.
+remain in the manifest without being imported as RDF model graphs. For example,
+some servers return OpenAPI YAML as plain text. The reader recognizes the
+version declaration in a YAML file served as plain text or binary data. An
+explicit RDF content type still requires valid RDF, regardless of the filename.
 Publicly readable metadata can describe a restricted distribution; this does not
 make the distribution public or import its contents.
 
 Only anonymous Turtle/N-Triples reads are supported in this version. Redirects
 are revalidated, public IP addresses are pinned for requests, and downloads are
-bounded. No service credentials, remote JSON-LD contexts, ontology imports, or
+bounded. Background requests have a 20-second connect and read timeout.
+No service credentials, remote JSON-LD contexts, ontology imports, or
 inference are used. A model URL with a fragment is fetched once at its document
 URL, preserving original RDF IRIs and the final URL as the parser base.
 
@@ -63,7 +68,11 @@ the same revision. A restart or ambiguous write timeout triggers the same
 comparison against the persisted manifest. Removed members, removed
 links, deleted metadata and inaccessible models therefore disappear on the next
 completed pass. A shared model remains while another eligible dataset references
-it. Document failures produce a partial index; their old content is not reused.
+it. A failed read never retains the previous content. HTTP 401 and 403
+responses outside the membership boundary count as protected documents.
+The reader skips links to WAC policy documents ending in `.acl`, including
+redirects to those documents. Other failures, such as invalid Turtle, HTTP
+404, timeouts or rate limits, produce a partial index.
 
 An incomplete registry read aborts the pass rather than treating missing entries
 as departures. The API refuses to serve the prior snapshot after its
@@ -118,7 +127,22 @@ from PLASMA and from the Solid Pods.
 
 `GET /api/semantic-search/status` returns the fixed registry, dataspace ID,
 `disabled|initializing|ready|partial|stale|unavailable`, timestamps, counts, and up
-to 100 public source errors. `POST /api/semantic-search/query` accepts only
+to 100 public source errors. The following counts are per distinct document
+after removing URL fragments. These expected exclusions do not make a
+completed pass partial.
+
+- `restrictedCount` counts anonymous requests denied with HTTP 401 or 403.
+  This differs from the number of datasets tagged as restricted. Their
+  descriptive metadata may be public.
+- `excludedAclCount` counts skipped access policy references.
+- `nonRdfModelCount` counts schema and specification documents that cannot
+  supply a Turtle or N-Triples graph.
+
+The status API omits source URLs for these exclusions. `errorCount` counts
+genuine indexing failures. Registry membership must still be fully readable
+for a pass to publish.
+
+`POST /api/semantic-search/query` accepts only
 `{"query":"..."}`. When `CATALOG_REGISTRIES_JSON` is set, both endpoints
 require a `registry` query parameter matching one configured registry URL.
 Clients cannot choose a Fuseki endpoint. A single fixed store also supports

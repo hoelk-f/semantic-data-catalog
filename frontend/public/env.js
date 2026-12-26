@@ -1,9 +1,11 @@
 window._env_ = {
   "PUBLIC_CACHE_URL": "",
+  "CATALOG_DEFAULT_REGISTRY": "",
+  "CATALOG_PERSONAL_VIEW_ENABLED": false,
   "REACT_APP_REDIRECT_URL": "",
-  "REACT_APP_VERSION": "0.8.94",
-  "STATISTICS_ENABLED": true,
-  "STATISTICS_POD_BASE_URL": "https://solid-community-server.tmdt.info/solidtestpod/statistics/",
-  "STATISTICS_EVENTS_URL": "https://solid-community-server.tmdt.info/solidtestpod/statistics/events/catalog-instances/stadt-wuppertal/downloads/",
-  "STATISTICS_REGISTRY_CONTEXT": "stadt-wuppertal"
+  "REACT_APP_VERSION": "0.9.3",
+  "STATISTICS_ENABLED": false,
+  "STATISTICS_POD_BASE_URL": "",
+  "STATISTICS_EVENTS_URL": "",
+  "STATISTICS_REGISTRY_CONTEXT": ""
 };

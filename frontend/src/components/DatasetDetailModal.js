@@ -5,7 +5,7 @@ import { readAccessRequestState } from "../accessRequestState";
 import {CatalogMetadataDetails} from "./CatalogMetadata";
 import {datasetThemes} from "../catalogView";
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
-import { describeModelReference, parseReferenceTriples } from "../modelReference";
+import { additionalDatasetModels, describeModelReference, parseReferenceTriples } from "../modelReference";
 import { session } from "../solidSession";
 import RDFGraph from "./RDFGraph";
 import RequestDatasetModal from "./RequestDatasetModal";
@@ -30,6 +30,7 @@ import {
 } from "../catalogContact";
 import { getSolidProfileEmail } from "../solidProfileContact";
 import { useI18n } from "../i18n";
+import DatasetModelLink from "./DatasetModelLink";
 import "./DatasetDetailModal.css";
 
 const formatDate = (dateString) => {
@@ -301,6 +302,7 @@ const DatasetDetailModal = ({
 
   if (!dataset) return null;
   const hasSemanticModel = Boolean(dataset.access_url_semantic_model);
+  const datasetModels = isSeries ? [] : additionalDatasetModels(dataset);
   const datasetLinkType = dataset.distribution_access_type === "access" ? "access" : "download";
   const datasetFileName = getResourceLabel(dataset.access_url_dataset, {
     fallback: "Dataset resource",
@@ -414,6 +416,16 @@ const DatasetDetailModal = ({
           {dataset.access_url_semantic_model}
         </a>
       ),
+    });
+  }
+
+  if (datasetModels.length) {
+    detailRows.push({
+      predicate: "dct:conformsTo",
+      scope: "Dataset semantic model",
+      value: datasetModels.map(url => (
+        <div key={url}><DatasetModelLink dataset={dataset} url={url}/></div>
+      )),
     });
   }
 
@@ -596,6 +608,26 @@ const DatasetDetailModal = ({
                       </button>
                     </div>
 
+                    {datasetModels.map(url => {
+                      const reference = describeModelReference(url);
+                      const name = getResourceLabel(url);
+                      return (
+                        <div className="detail-file-row" key={url}>
+                          <div className="detail-file-icon semantic">
+                            <span className="detail-file-icon-code">{reference.code}</span>
+                          </div>
+                          <div className="detail-file-main">
+                            <div className="detail-file-title" translate="no">{name}</div>
+                            <div className="detail-file-meta">Dataset semantic model</div>
+                            <div className="detail-file-meta">
+                              <span>Format:</span>{" "}<span translate={reference.format === "Not specified" ? undefined : "no"}>{reference.format}</span>
+                            </div>
+                          </div>
+                          <DatasetModelLink dataset={dataset} url={url} actionLabel={name}/>
+                        </div>
+                      );
+                    })}
+
                     {hasSemanticModel && (
                       <div className={`detail-file-row ${!canAccessModel ? "is-restricted" : ""}`}>
                         <div className="detail-file-icon semantic">
@@ -643,8 +675,8 @@ const DatasetDetailModal = ({
                 <table className="detail-metadata-table">
                   <tbody>
                     {detailRows.map((row) => (
-                      <tr key={row.predicate}>
-                        <th scope="row">{presentation === "inline" ? metadataLabels[row.predicate] || row.predicate : row.predicate}</th>
+                      <tr key={row.scope || row.predicate}>
+                        <th scope="row">{row.scope || (presentation === "inline" ? metadataLabels[row.predicate] || row.predicate : row.predicate)}</th>
                         <td translate={row.isUiCopy ? undefined : "no"}>{renderDetailValue(row.value)}</td>
                       </tr>
                     ))}

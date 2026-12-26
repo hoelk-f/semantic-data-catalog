@@ -154,7 +154,7 @@ const toCatalogDatasetRef = (catalogDocUrl, datasetUrl) => {
     const catalogDir = catalog.pathname.replace(/[^/]+$/, "");
     if (!dataset.pathname.startsWith(catalogDir)) return datasetUrl;
     const relPath = dataset.pathname.slice(catalogDir.length);
-    return `${relPath}${dataset.hash || ""}`;
+    return `${relPath}${dataset.search}${dataset.hash}`;
   } catch {
     return datasetUrl;
   }
@@ -232,6 +232,23 @@ const assertExactCatalogResponse = (response, catalogDocUrl, operation) => {
   }
   if (response?.redirected || actual !== expected) {
     throw new Error(`Catalog ${operation} did not use the exact resource URL.`);
+  }
+};
+
+// Only the record must be discoverable. Never use the owner's session or
+// follow a redirect to a sign-in page when checking the public view.
+const assertPublicMetadata = async (url) => {
+  const response = await globalThis.fetch(url, {
+    method: "HEAD",
+    headers: { Accept: "text/turtle" },
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+  });
+  assertExactCatalogResponse(response, url, "metadata check");
+  if (response.status !== 200) {
+    throw new Error(`Catalog metadata is not publicly readable (${response.status}): ${url}`);
   }
 };
 
@@ -1084,7 +1101,8 @@ export const parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
     types.includes(DCAT.DatasetSeries) ||
     types.includes("http://www.w3.org/ns/dcat#DatasetSeries") ||
     seriesMembersRaw.length > 0;
-  const title = getAnyString(datasetThing, DCTERMS.title) || "Untitled dataset";
+  // Cards and detail views provide display fallbacks. Keep an absent title empty in the editor.
+  const title = getAnyString(datasetThing, DCTERMS.title) || "";
   const description = getAnyString(datasetThing, DCTERMS.description) || "";
   const issued = getDatetime(datasetThing, DCTERMS.issued);
   const modified = getDatetime(datasetThing, DCTERMS.modified);
@@ -1154,8 +1172,9 @@ export const parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
     }
   }
 
+  const datasetSemanticModels = safeGetUrlAll(datasetThing, DCTERMS.conformsTo);
   const legacyModels = [
-    ...safeGetUrlAll(datasetThing, DCTERMS.conformsTo),
+    ...datasetSemanticModels,
     ...safeGetUrlAll(datasetThing, LEGACY_DCAT_CONFORMS_TO),
   ];
   const distributions = safeGetUrlAll(datasetThing, DCAT.distribution).map((url) => {
@@ -1198,6 +1217,7 @@ export const parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
     access_url_dataset: accessUrlDataset,
     access_url_semantic_model: accessUrlModel,
     distributions,
+    datasetSemanticModels,
     semanticModels,
     file_format: fileFormat,
     distribution_access_type: distributionAccessType,
@@ -1499,7 +1519,8 @@ export const buildDatasetResource = (datasetDocUrl, input, previous = null) => {
   }
   datasetThing = removeAll(datasetThing, DCAT.contactPoint);
   datasetThing = applyDatasetThemes(datasetThing, input, toThemeIri, previous);
-  datasetThing = removeAll(datasetThing, DCTERMS.conformsTo);
+  // This form edits distribution schemas. Keep dataset-level dct:conformsTo
+  // on the existing RDF subject, even if an older client omitted it from input.
   datasetThing = removeAll(datasetThing, LEGACY_DCAT_CONFORMS_TO);
   datasetThing = removeAll(datasetThing, DCTERMS.accessRights);
   datasetThing = setStringNoLocale(
@@ -1799,9 +1820,12 @@ const prepareDatasetDocument = async (session, datasetDocUrl, input, { allowCrea
 
 const writeDatasetDocument = async (session, datasetDocUrl, input, options = {}) => {
   const { previous, document } = options.prepared || await prepareDatasetDocument(session, datasetDocUrl, input, options);
+  // Editing must never open an existing private record as a side effect.
+  if (previous) await assertPublicMetadata(datasetDocUrl);
   await saveProfileDocument(datasetDocUrl, previous, document, session.fetch);
   try {
     await makePublicReadable(datasetDocUrl, session.fetch);
+    await assertPublicMetadata(datasetDocUrl);
     await syncLinkedResourceAccess(session, input);
   } catch (error) {
     if (!previous) error.catalogDatasetCreated = true;
@@ -1877,8 +1901,10 @@ const prepareSeriesDocument = async (session, seriesDocUrl, input, { createOnly 
 
 const writeSeriesDocument = async (session, seriesDocUrl, input, prepared) => {
   const { previous, document } = prepared || await prepareSeriesDocument(session, seriesDocUrl, input);
+  if (previous) await assertPublicMetadata(seriesDocUrl);
   await saveProfileDocument(seriesDocUrl, previous, document, session.fetch);
   await makePublicReadable(seriesDocUrl, session.fetch);
+  await assertPublicMetadata(seriesDocUrl);
 };
 
 export const updateCatalogDatasets = async (
@@ -1894,6 +1920,7 @@ export const updateCatalogDatasets = async (
     const records = new Set(snapshot.recordRefs);
     if (remove) {
       current.delete(datasetRef);
+      current.delete(recordRef);
       records.delete(recordRef);
       recordUrls.forEach(url => records.delete(toCatalogDatasetRef(catalogDocUrl, url)));
     } else {
@@ -1903,7 +1930,7 @@ export const updateCatalogDatasets = async (
     snapshot.recordRefs = [...records];
     return current;
   });
-  await makePublicReadable(catalogDocUrl, session.fetch);
+  if (!remove) await makePublicReadable(catalogDocUrl, session.fetch);
 };
 
 const linkDatasetToSeries = async (session, datasetUrl, seriesUrl) => {
@@ -1927,7 +1954,6 @@ const linkDatasetToSeries = async (session, datasetUrl, seriesUrl) => {
   datasetThing = addUrl(datasetThing, DCAT_IN_SERIES, seriesUrl);
   solidDataset = setThing(solidDataset, datasetThing);
   await saveProfileDocument(datasetDocUrl, previous, solidDataset, session.fetch);
-  await makePublicReadable(datasetDocUrl, session.fetch);
 };
 
 const unlinkDatasetFromSeries = async (session, datasetUrl, seriesUrl) => {
@@ -2123,17 +2149,19 @@ export const deleteDatasetEntry = async (
     datasetUrl,
     identifier
   );
+  // Derive legacy paths from the validated direct dataset URL. Callers
+  // may supply just the URL without a separate identifier.
   const datasetDocUrl = getDocumentUrl(safeDatasetUrl);
+  const root = new URL("../../", datasetDocUrl).href;
+  const filename = new URL(datasetDocUrl).pathname.split("/").pop();
+  const recordDocUrl = `${root}${RECORDS_CONTAINER}${filename}`;
   try {
-    const recordDocUrl = identifier
-      ? `${podRoot}${RECORDS_CONTAINER}${identifier}.ttl`
-      : "";
-    await unlinkFromParentSeries(session, safeDatasetUrl, podRoot);
+    await unlinkFromParentSeries(session, safeDatasetUrl, root);
     await updateCatalogDatasets(
       session,
-      getCatalogDocUrl(session.info.webId, podRoot),
+      getCatalogDocUrl(session.info.webId, root),
       safeDatasetUrl,
-      { remove: true, recordUrls: recordDocUrl ? [recordDocUrl, `${recordDocUrl}#desc`] : [] }
+      { remove: true, recordUrls: [recordDocUrl, `${recordDocUrl}#desc`, `${recordDocUrl}#wac`] }
     );
     await deleteCatalogDatasetDocuments({
       datasetDocUrl,

@@ -5507,7 +5507,7 @@ function camelize(string) {
   // Ensure 1st char is always lowercase
   return string.substr(0, 1).toLowerCase() + string.substr(1);
 }
-var _excluded$1 = ["style"];
+var _excluded$2 = ["style"];
 function capitalize(val) {
   return val.charAt(0).toUpperCase() + val.slice(1);
 }
@@ -5557,7 +5557,7 @@ function convert(createElement, element) {
   });
   var _extraProps$style = extraProps.style,
     existingStyle = _extraProps$style === void 0 ? {} : _extraProps$style,
-    remaining = _objectWithoutProperties(extraProps, _excluded$1);
+    remaining = _objectWithoutProperties(extraProps, _excluded$2);
   mixins.attrs['style'] = _objectSpread2(_objectSpread2({}, mixins.attrs['style']), existingStyle);
   /* eslint-enable */
 
@@ -5750,6 +5750,11 @@ var faDatabase = {
   iconName: 'database',
   icon: [448, 512, [], "f1c0", "M448 205.8c-14.8 9.8-31.8 17.7-49.5 24-47 16.8-108.7 26.2-174.5 26.2S96.4 246.5 49.5 229.8c-17.6-6.3-34.7-14.2-49.5-24L0 288c0 44.2 100.3 80 224 80s224-35.8 224-80l0-82.2zm0-77.8l0-48C448 35.8 347.7 0 224 0S0 35.8 0 80l0 48c0 44.2 100.3 80 224 80s224-35.8 224-80zM398.5 389.8C351.6 406.5 289.9 416 224 416S96.4 406.5 49.5 389.8c-17.6-6.3-34.7-14.2-49.5-24L0 432c0 44.2 100.3 80 224 80s224-35.8 224-80l0-66.2c-14.8 9.8-31.8 17.7-49.5 24z"]
 };
+var faCalendarPlus = {
+  prefix: 'fas',
+  iconName: 'calendar-plus',
+  icon: [448, 512, [], "f271", "M128 0c17.7 0 32 14.3 32 32l0 32 128 0 0-32c0-17.7 14.3-32 32-32s32 14.3 32 32l0 32 32 0c35.3 0 64 28.7 64 64l0 288c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 128C0 92.7 28.7 64 64 64l32 0 0-32c0-17.7 14.3-32 32-32zm96 192c-13.3 0-24 10.7-24 24l0 48-48 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l48 0 0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48 48 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-48 0 0-48c0-13.3-10.7-24-24-24z"]
+};
 var faCode = {
   prefix: 'fas',
   iconName: 'code',
@@ -5856,6 +5861,7 @@ var LANGUAGE_STORAGE_KEY = "solid-dataspace.language";
 var LANGUAGE_EVENT = "solid-dataspace-language-change";
 var LANGUAGE_MESSAGE_TYPE = "solid-dataspace-language-change";
 var enToDe = {
+  "Approval gives your WebID read access to this dataset only.": "Die Freigabe erteilt deiner WebID ausschließlich Leserechte für diesen Datensatz.",
   "Yes, participate": "Ja, teilnehmen",
   "Decide later": "Später entscheiden",
   "You can change your projects in the Profile Manager. Your files keep their existing access permissions.": "Du kannst deine Projekte im Profile Manager ändern. Deine Dateien behalten ihre bisherigen Freigaben.",
@@ -6028,6 +6034,10 @@ var enToDe = {
   "unavailable": "nicht verfügbar",
   "This search uses only the registry of this instance and publicly readable metadata and models. Dataset contents are not imported.": "Diese Suche verwendet ausschließlich die Registry dieser Instanz sowie öffentlich lesbare Metadaten und Modelle. Datensatzinhalte werden nicht importiert.",
   "Search is available once this instance has a current index. Configure the registry and start the indexer if needed.": "Die Suche steht bereit, sobald diese Instanz einen aktuellen Index hat. Bei Bedarf die Registry konfigurieren und den Indexer starten.",
+  "What the public index excludes": "Was der öffentliche Index auslässt",
+  "Access-protected documents": "Zugriffsgeschützte Dokumente",
+  "Access control documents": "Dokumente zur Zugriffssteuerung",
+  "Linked models in other formats": "Verlinkte Modelle in anderen Formaten",
   "sources could not be indexed": "Quellen konnten nicht indiziert werden",
   "Example query": "Beispielabfrage",
   "Choose an example": "Beispiel auswählen",
@@ -6073,6 +6083,24 @@ var enToDe = {
   "Dataset": "Datensatz",
   "Datasets": "Datensätze",
   "Dataset Series": "Datensatzreihe",
+  "Required field": "Pflichtfeld",
+  "Enter a title.": "Bitte gib einen Titel ein.",
+  "Enter a description.": "Bitte gib eine Beschreibung ein.",
+  "Enter at least one theme.": "Bitte gib mindestens ein Thema ein.",
+  "Select at least one dataset for the series.": "Bitte wähle mindestens einen Datensatz für die Reihe aus.",
+  "Select a data source.": "Bitte wähle eine Datenquelle aus.",
+  "Select a semantic model or schema.": "Bitte wähle ein semantisches Modell oder ein Schema aus.",
+  "Series Theme": "Thema der Reihe",
+  "Media type": "Medientyp",
+  "Media type (existing dataset)": "Medientyp (bestehender Datensatz)",
+  "Select a data source first": "Zuerst eine Datenquelle auswählen",
+  "Enter a media type such as application/json.": "Bitte gib einen Medientyp ein, z. B. application/json.",
+  "Media type (detected automatically)": "Medientyp (automatisch erkannt)",
+  "e.g. application/json": "z. B. application/json",
+  "Data source": "Datenquelle",
+  "Semantic model or schema": "Semantisches Modell oder Schema",
+  "Direct dataset download URL": "Direkter Download-Link zum Datensatz",
+  "Public model or schema IRI": "Öffentliche IRI des Modells oder Schemas",
   "Title": "Titel",
   "Description": "Beschreibung",
   "Theme": "Thema",
@@ -6080,6 +6108,8 @@ var enToDe = {
   "Contact point": "Kontaktstelle",
   "Access URL": "Zugriffs-URL",
   "Semantic model": "Semantisches Modell",
+  "Dataset semantic model": "Semantisches Modell des Datensatzes",
+  "Dataset semantic model (read-only)": "Semantisches Modell des Datensatzes (schreibgeschützt)",
   "File format": "Dateiformat",
   "Public": "Öffentlich",
   "Private": "Privat",
@@ -6177,6 +6207,9 @@ Object.assign(enToDe, {
 Object.assign(enToDe, {
   "Semantic Model File": "Semantische Modelldatei",
   "Series title is required": "Titel der Reihe ist erforderlich",
+  "Select from pod": "Aus dem Pod auswählen",
+  "Enter a valid HTTP or HTTPS download URL.": "Bitte gib einen gültigen HTTP- oder HTTPS-Download-Link ein.",
+  "Enter a valid model or schema IRI.": "Bitte gib eine gültige IRI für das Modell oder Schema ein.",
   "Upload file": "Datei hochladen",
   "Series Description": "Beschreibung der Reihe",
   "Series Members (Existing Datasets)": "Reihenmitglieder (bestehende Datensätze)",
@@ -6802,9 +6835,6 @@ function CatalogModal(_ref) {
       event.preventDefault();
       event.stopPropagation();
       onClose();
-    },
-    onClick: event => {
-      if (event.target === event.currentTarget) onClose();
     }
   }, children);
 }
@@ -6989,12 +7019,12 @@ function CatalogMetadataFilters(_ref4) {
   }, language === 'de' ? 'Kategoriefilter zurücksetzen' : 'Reset category filters'));
 }
 
-var _excluded = ["icon"];
+var _excluded$1 = ["icon"];
 var CatalogIcon = _ref => {
   var {
       icon
     } = _ref,
-    props = _objectWithoutProperties$1(_ref, _excluded);
+    props = _objectWithoutProperties$1(_ref, _excluded$1);
   return /*#__PURE__*/React.createElement(FontAwesomeIcon, _extends({
     icon: icon,
     "aria-hidden": "true"
@@ -7438,104 +7468,201 @@ var sessionStorageWrapper = {
 // that multiple applications running on the same domain don't overwrite each
 // other's authentication state in localStorage.
 var session = new solidClientAuthnBrowser.Session({
-  clientName: "Semantic Data Catalog",
-  sessionId: "semantic-data-catalog",
-  // Store session state in sessionStorage rather than localStorage
   secureStorage: sessionStorageWrapper,
   insecureStorage: sessionStorageWrapper
-});
+}, "semantic-data-catalog");
 function setSession(nextSession) {
   if (!nextSession) return;
   session = nextSession;
 }
 
-var uniqueThemeTags = values => [...new Map(values.map(value => String(value).trim()).filter(value => value && !isMetadataTheme(value)).map(value => [normalizeThemeIri(value), value])).values()];
+var formats$1 = new Map([["csv", "text/csv"], ["json", "application/json"], ["geojson", "application/geo+json"], ["jsonld", "application/ld+json"], ["json-ld", "application/ld+json"], ["ttl", "text/turtle"], ["rdf", "application/rdf+xml"], ["xml", "application/xml"], ["pdf", "application/pdf"], ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"], ["txt", "text/plain"]]);
+function resourceName(source) {
+  if (typeof source !== "string") return (source === null || source === void 0 ? void 0 : source.name) || "";
+  var path;
+  try {
+    path = new URL(source).pathname;
+  } catch (_unused) {
+    path = source.split(/[?#]/)[0];
+  }
+  var name = path.split("/").pop();
+  try {
+    return decodeURIComponent(name);
+  } catch (_unused2) {
+    return name;
+  }
+}
+var isMediaType = value => /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i.test(value);
 
-// The parent reads pending text at save time, including keyboard-triggered saves
-// that do not blur the input first.
-var ThemeTags = /*#__PURE__*/React.forwardRef(function ThemeTags(_ref, ref) {
-  var {
-    value = [],
-    onChange,
-    suggestions = [],
-    disabled = false
-  } = _ref;
-  var {
-    language
-  } = useI18n();
-  var tr = (de, en) => language === 'de' ? de : en;
-  var id = React.useId();
-  var [draft, setDraft] = React.useState('');
-  var [focused, setFocused] = React.useState(false);
-  var getValues = () => uniqueThemeTags([...value, ...draft.split(/\r?\n/)]);
-  React.useImperativeHandle(ref, () => ({
-    getValues
-  }));
-  var commit = () => {
-    onChange(getValues());
-    setDraft('');
-  };
-  var add = theme => {
-    onChange(uniqueThemeTags([...value, theme]));
-    setDraft('');
-  };
-  var selected = new Set(value.map(normalizeThemeIri));
-  var available = uniqueThemeTags(suggestions).filter(theme => !selected.has(normalizeThemeIri(theme)) && themeLabel(theme).toLocaleLowerCase().includes(draft.trim().toLocaleLowerCase())).slice(0, 8);
-  return /*#__PURE__*/React.createElement("div", {
-    className: "catalog-theme-tags",
-    translate: "no",
-    onFocus: () => setFocused(true),
-    onBlur: e => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+// A generic download type is not evidence that we recognized the format.
+function specificMediaType(value) {
+  var type = (value === null || value === void 0 ? void 0 : value.trim()) || "";
+  return type.split(";")[0].trim().toLowerCase() === "application/octet-stream" ? "" : type;
+}
+function inferMediaType(source) {
+  var _name$match;
+  var name = resourceName(source);
+  var suffix = (_name$match = name.match(/\.([^.]+)$/)) === null || _name$match === void 0 || (_name$match = _name$match[1]) === null || _name$match === void 0 ? void 0 : _name$match.toLowerCase();
+  var fileType = specificMediaType(source === null || source === void 0 ? void 0 : source.type);
+  return formats$1.get(suffix) || (isMediaType(fileType) ? fileType : "");
+}
+
+var serialize = quads => new Promise((resolve, reject) => {
+  var writer = new n3.Writer({
+    format: "N-Triples"
+  });
+  writer.addQuads(quads);
+  writer.end((error, text) => error ? reject(error) : resolve(text));
+});
+var key = quad => JSON.stringify([quad.subject, quad.predicate, quad.object].map(term => {
+  var _term$datatype;
+  return [term.termType, term.value, term.language, (_term$datatype = term.datatype) === null || _term$datatype === void 0 ? void 0 : _term$datatype.value];
+}));
+
+// Use one parser's blank-node scope for both snapshots. Unchanged blank nodes
+// stay untouched; edited blank-node components need an explicit migration.
+function buildMetadataPatch(_x, _x2, _x3) {
+  return _buildMetadataPatch.apply(this, arguments);
+}
+function _buildMetadataPatch() {
+  _buildMetadataPatch = _asyncToGenerator(function* (previous, next, url) {
+    var parse = text => new n3.Parser({
+      baseIRI: url,
+      blankNodePrefix: ""
+    }).parse(text);
+    var before = parse(previous);
+    var after = parse(next);
+    var oldKeys = new Set(before.map(key));
+    var newKeys = new Set(after.map(key));
+    var removed = before.filter(quad => !newKeys.has(key(quad)));
+    var added = after.filter(quad => !oldKeys.has(key(quad)));
+    if (!removed.length && !added.length) return "";
+    if ([...removed, ...added].some(quad => [quad.subject, quad.object].some(term => term.termType === "BlankNode"))) {
+      throw new Error("This metadata update changes blank nodes. Preserve their descriptions or assign stable IRIs before editing.");
     }
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "form-label-compact",
-    htmlFor: id
-  }, tr('Themen', 'Themes')), /*#__PURE__*/React.createElement("div", {
-    className: "catalog-theme-tags-box"
-  }, value.map(theme => /*#__PURE__*/React.createElement("span", {
-    className: "catalog-theme-tag",
-    key: theme,
-    title: theme
-  }, /*#__PURE__*/React.createElement("span", null, themeLabel(theme)), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    disabled: disabled,
-    "aria-label": tr('Thema entfernen: ', 'Remove theme: ') + themeLabel(theme),
-    onClick: () => onChange(value.filter(v => v !== theme))
-  }, "\xD7"))), /*#__PURE__*/React.createElement("input", {
-    id: id,
-    value: draft,
-    disabled: disabled,
-    autoComplete: "off",
-    "aria-describedby": "".concat(id, "-help"),
-    placeholder: tr('Thema eingeben', 'Enter a theme'),
-    onChange: e => setDraft(e.target.value),
-    onKeyDown: e => {
-      if (e.nativeEvent.isComposing) return;
-      if (e.key === 'Enter' || e.key === ',' && !/^https?:\/\//i.test(draft)) {
-        e.preventDefault();
-        commit();
+    var deletes = yield serialize(removed);
+    var inserts = yield serialize(added);
+    // Omit absent operations: CSS/N3 versions can treat an empty formula as
+    // the default graph and then reject the patch's own blank-node subject.
+    var operations = [];
+    if (removed.length) operations.push("solid:where { ".concat(deletes, " }"), "solid:deletes { ".concat(deletes, " }"));
+    if (added.length) operations.push("solid:inserts { ".concat(inserts, " }"));
+    return "@prefix solid: <http://www.w3.org/ns/solid/terms#>.\n_:patch a solid:InsertDeletePatch;\n ".concat(operations.join(";\n "), ".\n");
+  });
+  return _buildMetadataPatch.apply(this, arguments);
+}
+function writeMetadataTurtle(_x4, _x5, _x6, _x7) {
+  return _writeMetadataTurtle.apply(this, arguments);
+}
+function _writeMetadataTurtle() {
+  _writeMetadataTurtle = _asyncToGenerator(function* (url, previous, next, fetch) {
+    var {
+      etag = ""
+    } = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : {};
+    var response;
+    if (previous === null) {
+      var target = new URL(url);
+      var slug = target.pathname.slice(target.pathname.lastIndexOf("/") + 1);
+      response = yield fetch(new URL("./", target).href, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/turtle",
+          Slug: slug
+        },
+        body: next,
+        redirect: "error"
+      });
+      if (response.ok) {
+        var _response$headers, _response$headers$get;
+        var location = (_response$headers = response.headers) === null || _response$headers === void 0 || (_response$headers$get = _response$headers.get) === null || _response$headers$get === void 0 ? void 0 : _response$headers$get.call(_response$headers, "Location");
+        if (!location || new URL(location, url).href !== target.href) {
+          var error = new Error("The Pod did not create the requested metadata URL. Its Location must match the stable dataset identifier.");
+          throw error;
+        }
+      }
+    } else {
+      var body = yield buildMetadataPatch(previous, next, url);
+      if (!body) return {
+        ok: true,
+        status: 204,
+        url
+      };
+      response = yield fetch(url, {
+        method: "PATCH",
+        headers: _objectSpread2$2({
+          "Content-Type": "text/n3"
+        }, etag ? {
+          "If-Match": etag
+        } : {}),
+        body,
+        redirect: "error"
+      });
+    }
+    if (!response.ok) {
+      var _error = new Error("Metadata write failed (".concat(response.status, "): ").concat(url));
+      _error.status = response.status;
+      throw _error;
+    }
+    return response;
+  });
+  return _writeMetadataTurtle.apply(this, arguments);
+}
+function saveProfileDocument(_x8, _x9, _x10, _x11) {
+  return _saveProfileDocument.apply(this, arguments);
+}
+function _saveProfileDocument() {
+  _saveProfileDocument = _asyncToGenerator(function* (url, previous, next, fetch) {
+    return writeMetadataTurtle(url, previous ? yield solidClient.solidDatasetAsTurtle(previous) : null, yield solidClient.solidDatasetAsTurtle(next), fetch);
+  });
+  return _saveProfileDocument.apply(this, arguments);
+}
+function profileDistributions(input) {
+  var _input$semanticModels;
+  if (input.distributions != null && !Array.isArray(input.distributions)) throw new Error("Distributions must be an array.");
+  var supplied = Array.isArray(input.distributions) && input.distributions.length ? input.distributions : [{
+    url: "",
+    downloadURL: input.distribution_access_type === "access" ? "" : input.access_url_dataset,
+    accessURL: input.distribution_access_type === "access" ? input.access_url_dataset : "",
+    mediaType: input.file_format,
+    conformsTo: (_input$semanticModels = input.semanticModels) !== null && _input$semanticModels !== void 0 && _input$semanticModels.length ? input.semanticModels : [input.access_url_semantic_model].filter(Boolean)
+  }];
+  return supplied.map((item, index) => {
+    var _input$distributions;
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Each distribution must be an object.");
+    var current = _objectSpread2$2({}, item);
+    if (index === 0 && (_input$distributions = input.distributions) !== null && _input$distributions !== void 0 && _input$distributions.length && Object.hasOwn(input, "access_url_dataset")) {
+      current.downloadURL = input.distribution_access_type === "access" ? "" : input.access_url_dataset;
+      current.accessURL = input.distribution_access_type === "access" ? input.access_url_dataset : current.accessURL;
+      current.mediaType = input.file_format || current.mediaType;
+      if (Object.hasOwn(input, "access_url_semantic_model")) {
+        current.conformsTo = [input.access_url_semantic_model, ...(current.conformsTo || []).slice(1)].filter(Boolean);
       }
     }
-  }), /*#__PURE__*/React.createElement("button", {
-    className: "catalog-theme-add",
-    type: "button",
-    disabled: disabled || !draft.trim(),
-    onClick: commit
-  }, tr('Hinzufügen', 'Add'))), /*#__PURE__*/React.createElement("small", {
-    id: "".concat(id, "-help")
-  }, tr('Mit Enter hinzufügen oder ein vorhandenes Thema auswählen.', 'Press Enter to add or select an existing theme.')), (focused || draft) && available.length > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "catalog-theme-suggestions",
-    "aria-label": tr('Vorhandene Themen', 'Existing themes')
-  }, available.map(theme => /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    key: theme,
-    title: theme,
-    disabled: disabled,
-    onMouseDown: e => e.preventDefault(),
-    onClick: () => add(theme)
-  }, themeLabel(theme)))));
-});
+    if (current.conformsTo != null && !Array.isArray(current.conformsTo)) throw new Error("Model/schema references must be an array of IRIs.");
+    return _objectSpread2$2(_objectSpread2$2({}, current), {}, {
+      conformsTo: [...new Set(current.conformsTo || [])]
+    });
+  });
+}
+var absoluteIri = value => {
+  try {
+    return Boolean(typeof value === "string" && value && new URL(value).protocol && !/[<>"{}|^`\\\s]/.test(value));
+  } catch (_unused) {
+    return false;
+  }
+};
+function assertProfileDistributions(distributions) {
+  if (!Array.isArray(distributions) || !distributions.length) throw new Error("At least one distribution is required.");
+  for (var distribution of distributions) {
+    if (!absoluteIri(distribution.downloadURL) || !/^https?:/.test(distribution.downloadURL)) {
+      throw new Error("A direct HTTP(S) download URL is required; an access or landing-page link alone does not satisfy the Solid DCAT Profile.");
+    }
+    if (typeof distribution.mediaType !== "string" || !distribution.mediaType.trim()) throw new Error("A media type is required for every distribution.");
+    if (!Array.isArray(distribution.conformsTo) || !distribution.conformsTo.length || distribution.conformsTo.some(url => !absoluteIri(url))) {
+      throw new Error("A model or schema IRI is required for every distribution.");
+    }
+  }
+}
 
 function AccessRightsSelect(_ref) {
   var {
@@ -7575,6 +7702,397 @@ function AccessRightsSelect(_ref) {
     className: "catalog-access-arrow",
     "aria-hidden": "true"
   })));
+}
+
+function RequiredMark() {
+  var {
+    t
+  } = useI18n();
+  return /*#__PURE__*/React.createElement("span", {
+    className: "catalog-required-mark",
+    title: t("Required field")
+  }, "*");
+}
+function RequiredHint() {
+  var {
+    t
+  } = useI18n();
+  return /*#__PURE__*/React.createElement("p", {
+    className: "catalog-required-hint"
+  }, /*#__PURE__*/React.createElement(RequiredMark, null), " ", t("Required field"));
+}
+
+var uniqueThemeTags = values => [...new Map(values.map(value => String(value).trim()).filter(value => value && !isMetadataTheme(value)).map(value => [normalizeThemeIri(value), value])).values()];
+
+// The parent reads pending text at save time, including keyboard-triggered saves
+// that do not blur the input first.
+var ThemeTags = /*#__PURE__*/React.forwardRef(function ThemeTags(_ref, ref) {
+  var {
+    value = [],
+    onChange,
+    suggestions = [],
+    disabled = false,
+    required = false
+  } = _ref;
+  var {
+    language
+  } = useI18n();
+  var tr = (de, en) => language === 'de' ? de : en;
+  var id = React.useId();
+  var [draft, setDraft] = React.useState('');
+  var [focused, setFocused] = React.useState(false);
+  var getValues = () => uniqueThemeTags([...value, ...draft.split(/\r?\n/)]);
+  React.useImperativeHandle(ref, () => ({
+    getValues
+  }));
+  var commit = () => {
+    onChange(getValues());
+    setDraft('');
+  };
+  var add = theme => {
+    onChange(uniqueThemeTags([...value, theme]));
+    setDraft('');
+  };
+  var selected = new Set(value.map(normalizeThemeIri));
+  var available = uniqueThemeTags(suggestions).filter(theme => !selected.has(normalizeThemeIri(theme)) && themeLabel(theme).toLocaleLowerCase().includes(draft.trim().toLocaleLowerCase())).slice(0, 8);
+  return /*#__PURE__*/React.createElement("div", {
+    className: "catalog-theme-tags",
+    translate: "no",
+    onFocus: () => setFocused(true),
+    onBlur: e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "form-label-compact",
+    htmlFor: id
+  }, tr('Themen', 'Themes'), required && /*#__PURE__*/React.createElement(RequiredMark, null)), /*#__PURE__*/React.createElement("div", {
+    className: "catalog-theme-tags-box"
+  }, value.map(theme => /*#__PURE__*/React.createElement("span", {
+    className: "catalog-theme-tag",
+    key: theme,
+    title: theme
+  }, /*#__PURE__*/React.createElement("span", null, themeLabel(theme)), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    disabled: disabled,
+    "aria-label": tr('Thema entfernen: ', 'Remove theme: ') + themeLabel(theme),
+    onClick: () => onChange(value.filter(v => v !== theme))
+  }, "\xD7"))), /*#__PURE__*/React.createElement("input", {
+    id: id,
+    name: "theme",
+    "aria-required": required,
+    value: draft,
+    disabled: disabled,
+    autoComplete: "off",
+    "aria-describedby": "".concat(id, "-help"),
+    placeholder: tr('Thema eingeben', 'Enter a theme'),
+    onChange: e => setDraft(e.target.value),
+    onKeyDown: e => {
+      if (e.nativeEvent.isComposing) return;
+      if (e.key === 'Enter' || e.key === ',' && !/^https?:\/\//i.test(draft)) {
+        e.preventDefault();
+        commit();
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "catalog-theme-add",
+    type: "button",
+    disabled: disabled || !draft.trim(),
+    onClick: commit
+  }, tr('Hinzufügen', 'Add'))), /*#__PURE__*/React.createElement("small", {
+    id: "".concat(id, "-help")
+  }, tr('Mit Enter hinzufügen oder ein vorhandenes Thema auswählen.', 'Press Enter to add or select an existing theme.')), (focused || draft) && available.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "catalog-theme-suggestions",
+    "aria-label": tr('Vorhandene Themen', 'Existing themes')
+  }, available.map(theme => /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    key: theme,
+    title: theme,
+    disabled: disabled,
+    onMouseDown: e => e.preventDefault(),
+    onClick: () => add(theme)
+  }, themeLabel(theme)))));
+});
+
+var _excluded = ["label", "name", "icon", "type", "required", "placeholder"];
+
+// These are requirements of the interactive editor, separate from the RDF profile.
+function useDatasetForm() {
+  var {
+    t
+  } = useI18n();
+  var bodyRef = React.useRef(null);
+  var themeTagsRef = React.useRef(null);
+  var [error, setError] = React.useState("");
+  var clearError = () => setError("");
+  function validate(data, _ref) {
+    var _data$title, _data$description, _data$theme, _themeTagsRef$current;
+    var {
+      hasSource,
+      hasModel,
+      hasMembers,
+      sourceUrls = [],
+      modelUrl,
+      mediaTypes = []
+    } = _ref;
+    var reject = (name, message) => {
+      var _target$scrollIntoVie;
+      setError(message);
+      var target = bodyRef.current.querySelector("[name=\"".concat(name, "\"], [data-required=\"").concat(name, "\"]"));
+      target === null || target === void 0 || target.focus({
+        preventScroll: true
+      });
+      target === null || target === void 0 || (_target$scrollIntoVie = target.scrollIntoView) === null || _target$scrollIntoVie === void 0 || _target$scrollIntoVie.call(target, {
+        block: "center"
+      });
+      return null;
+    };
+    var title = (_data$title = data.title) === null || _data$title === void 0 ? void 0 : _data$title.trim();
+    var description = (_data$description = data.description) === null || _data$description === void 0 ? void 0 : _data$description.trim();
+    var theme = (_data$theme = data.theme) === null || _data$theme === void 0 ? void 0 : _data$theme.trim();
+    var themeTags = (_themeTagsRef$current = themeTagsRef.current) === null || _themeTagsRef$current === void 0 ? void 0 : _themeTagsRef$current.getValues();
+    if (!title) return reject("title", "Enter a title.");
+    if (!description) return reject("description", "Enter a description.");
+    if (themeTags ? !themeTags.length : !theme || isMetadataTheme(theme)) {
+      return reject("theme", "Enter at least one theme.");
+    }
+    if (hasMembers === false) return reject("members", "Select at least one dataset for the series.");
+    if (hasSource === false) return reject("source", "Select a data source.");
+    if (sourceUrls.some(url => !absoluteIri(url) || !/^https?:/.test(url))) {
+      return reject("source", "Enter a valid HTTP or HTTPS download URL.");
+    }
+    for (var media of mediaTypes) {
+      if (media.manual && !isMediaType(media.value.trim()) && !media.unchanged) {
+        return reject(media.name, "Enter a media type such as application/json.");
+      }
+    }
+    if (hasModel === false) return reject("model", "Select a semantic model or schema.");
+    if (modelUrl && !absoluteIri(modelUrl)) return reject("model", "Enter a valid model or schema IRI.");
+    clearError();
+    return _objectSpread2$2(_objectSpread2$2({}, data), {}, {
+      title,
+      description
+    }, themeTags ? {
+      themeTags
+    } : {
+      theme
+    });
+  }
+  return {
+    themeTagsRef,
+    validate,
+    bodyProps: {
+      ref: bodyRef,
+      onInput: clearError,
+      onChange: clearError,
+      onClick: clearError
+    },
+    feedback: error && /*#__PURE__*/React.createElement("span", {
+      className: "catalog-form-error",
+      role: "alert"
+    }, t(error))
+  };
+}
+function Field(_ref2) {
+  var {
+      label,
+      name,
+      icon,
+      type = "text",
+      required = false,
+      placeholder = label
+    } = _ref2,
+    props = _objectWithoutProperties$1(_ref2, _excluded);
+  var {
+    t
+  } = useI18n();
+  var id = React.useId();
+  var textarea = type === "textarea";
+  var Control = textarea ? "textarea" : "input";
+  return /*#__PURE__*/React.createElement("div", {
+    className: "form-group"
+  }, /*#__PURE__*/React.createElement("label", {
+    htmlFor: id,
+    className: "form-label-compact"
+  }, t(label), required && /*#__PURE__*/React.createElement(RequiredMark, null)), /*#__PURE__*/React.createElement("div", {
+    className: "position-relative"
+  }, type === "date" ? /*#__PURE__*/React.createElement(FontAwesomeIcon, {
+    icon: faCalendarPlus,
+    className: "input-icon input-icon-date",
+    "aria-hidden": "true"
+  }) : /*#__PURE__*/React.createElement("i", {
+    "aria-hidden": "true",
+    className: "fa-solid ".concat(icon, " input-icon input-icon-").concat(type)
+  }), /*#__PURE__*/React.createElement(Control, _extends({
+    className: type === "date" && !props.value ? "form-control catalog-placeholder" : "form-control",
+    id: id,
+    name: name,
+    required: required,
+    placeholder: type === "date" ? undefined : t(placeholder)
+  }, textarea ? {
+    rows: 2
+  } : {
+    type
+  }, {
+    style: {
+      paddingLeft: type === "date" ? "42px" : "30px"
+    }
+  }, props))));
+}
+function DatasetFields(_ref3) {
+  var _value$themeTags;
+  var {
+    value,
+    setValue,
+    series,
+    themeTagsRef,
+    existingDatasets,
+    disabled,
+    showAccess
+  } = _ref3;
+  var change = _ref4 => {
+    var {
+      target: {
+        name,
+        value
+      }
+    } = _ref4;
+    return setValue(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+      [name]: value
+    }));
+  };
+  var field = name => ({
+    name,
+    value: value[name] || "",
+    onChange: change,
+    disabled
+  });
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Field, _extends({}, field("title"), {
+    required: true,
+    label: series ? "Series Title" : "Title",
+    icon: series ? "fa-layer-group" : "fa-heading"
+  })), /*#__PURE__*/React.createElement(Field, _extends({}, field("description"), {
+    required: true,
+    label: series ? "Series Description" : "Description",
+    icon: "fa-align-left",
+    type: "textarea"
+  })), multipleThemesEnabled() ? /*#__PURE__*/React.createElement(ThemeTags, {
+    required: true,
+    ref: themeTagsRef,
+    value: (_value$themeTags = value.themeTags) !== null && _value$themeTags !== void 0 ? _value$themeTags : datasetThemes(value),
+    onChange: themeTags => setValue(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+      themeTags
+    })),
+    suggestions: existingDatasets.flatMap(datasetThemes),
+    disabled: disabled
+  }) : /*#__PURE__*/React.createElement(Field, _extends({}, field("theme"), {
+    required: true,
+    label: series ? "Series Theme" : "Theme",
+    icon: "fa-tags",
+    placeholder: series ? "Series Theme (IRI)" : "Theme"
+  })), showAccess && /*#__PURE__*/React.createElement(AccessRightsSelect, {
+    value: value.is_public,
+    disabled: disabled,
+    onChange: is_public => setValue(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+      is_public
+    }))
+  }), /*#__PURE__*/React.createElement(Field, _extends({}, field("issued"), {
+    label: "Issued Date",
+    type: "date"
+  })));
+}
+
+// Key manual entries by the File or URL itself. Removing one series member
+// must not move its media type onto the next member.
+function useMediaTypes(sources) {
+  var {
+    dataset,
+    existingDatasets = []
+  } = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+  var [manualTypes, setManualTypes] = React.useState(new Map());
+  return sources.map((source, index) => {
+    var _dataset$access_url_d, _manualTypes$get;
+    var reused = sources.length > 1 && typeof source === "string" ? existingDatasets.find(item => item.access_url_dataset === source && item.datasetUrl) : null;
+    // A filename may be less specific than the stored type (e.g. GeoJSON in a .json file).
+    var previous = source === (dataset === null || dataset === void 0 || (_dataset$access_url_d = dataset.access_url_dataset) === null || _dataset$access_url_d === void 0 ? void 0 : _dataset$access_url_d.trim()) ? specificMediaType(dataset.file_format) : "";
+    var saved = isMediaType(previous.split(";")[0].trim()) || absoluteIri(previous) ? previous : "";
+    var detected = inferMediaType(source);
+    var manual = !detected && !reused;
+    var value = manual ? (_manualTypes$get = manualTypes.get(source)) !== null && _manualTypes$get !== void 0 ? _manualTypes$get : saved : (reused === null || reused === void 0 ? void 0 : reused.file_format) || saved || detected;
+    return {
+      name: index ? "file_format_".concat(index) : "file_format",
+      source,
+      manual,
+      value,
+      fromCatalog: Boolean(reused || detected && saved && saved !== detected),
+      unchanged: Boolean(saved && value === saved),
+      onChange: manual ? event => {
+        var next = event.target.value;
+        setManualTypes(prev => new Map(prev).set(source, next));
+      } : undefined
+    };
+  });
+}
+function MediaTypeFields(_ref5) {
+  var {
+    mediaTypes,
+    disabled
+  } = _ref5;
+  var {
+    t
+  } = useI18n();
+  if (!mediaTypes.length) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "catalog-media-type"
+    }, /*#__PURE__*/React.createElement(Field, {
+      label: "Media type",
+      name: "file_format",
+      icon: "fa-file-code",
+      readOnly: true,
+      value: "",
+      placeholder: "Select a data source first"
+    }));
+  }
+  return mediaTypes.map((_ref6, index) => {
+    var {
+      name,
+      source,
+      manual,
+      value,
+      fromCatalog,
+      onChange
+    } = _ref6;
+    var label = fromCatalog ? "Media type (existing dataset)" : manual ? "Media type" : "Media type (detected automatically)";
+    var suffix = mediaTypes.length > 1 ? " \xB7 ".concat(index + 1, ". ").concat(resourceName(source)) : "";
+    return /*#__PURE__*/React.createElement("div", {
+      key: name,
+      className: "catalog-media-type"
+    }, /*#__PURE__*/React.createElement(Field, {
+      label: t(label) + suffix,
+      name: name,
+      icon: "fa-file-code",
+      required: manual,
+      readOnly: !manual,
+      value: value,
+      onChange: onChange,
+      disabled: disabled,
+      placeholder: manual ? "e.g. application/json" : ""
+    }));
+  });
+}
+function RequiredHeading(_ref7) {
+  var {
+    name,
+    label
+  } = _ref7;
+  var {
+    t
+  } = useI18n();
+  return /*#__PURE__*/React.createElement("h6", {
+    className: "section-title catalog-required-heading",
+    tabIndex: -1,
+    "data-required": name,
+    "aria-label": t(label) + " (" + t("Required field") + ")"
+  }, t(label), /*#__PURE__*/React.createElement(RequiredMark, null));
 }
 
 var DATA_SERVICE = 'http://www.w3.org/ns/dcat#DataService';
@@ -10380,163 +10898,6 @@ function requireN3Writer () {
 var N3WriterExports = /*@__PURE__*/ requireN3Writer();
 var Writer = /*@__PURE__*/getDefaultExportFromCjs(N3WriterExports);
 
-var serialize = quads => new Promise((resolve, reject) => {
-  var writer = new n3.Writer({
-    format: "N-Triples"
-  });
-  writer.addQuads(quads);
-  writer.end((error, text) => error ? reject(error) : resolve(text));
-});
-var key = quad => JSON.stringify([quad.subject, quad.predicate, quad.object].map(term => {
-  var _term$datatype;
-  return [term.termType, term.value, term.language, (_term$datatype = term.datatype) === null || _term$datatype === void 0 ? void 0 : _term$datatype.value];
-}));
-
-// Use one parser's blank-node scope for both snapshots. Unchanged blank nodes
-// stay untouched; edited blank-node components need an explicit migration.
-function buildMetadataPatch(_x, _x2, _x3) {
-  return _buildMetadataPatch.apply(this, arguments);
-}
-function _buildMetadataPatch() {
-  _buildMetadataPatch = _asyncToGenerator(function* (previous, next, url) {
-    var parse = text => new n3.Parser({
-      baseIRI: url,
-      blankNodePrefix: ""
-    }).parse(text);
-    var before = parse(previous);
-    var after = parse(next);
-    var oldKeys = new Set(before.map(key));
-    var newKeys = new Set(after.map(key));
-    var removed = before.filter(quad => !newKeys.has(key(quad)));
-    var added = after.filter(quad => !oldKeys.has(key(quad)));
-    if (!removed.length && !added.length) return "";
-    if ([...removed, ...added].some(quad => [quad.subject, quad.object].some(term => term.termType === "BlankNode"))) {
-      throw new Error("This metadata update changes blank nodes. Preserve their descriptions or assign stable IRIs before editing.");
-    }
-    var deletes = yield serialize(removed);
-    var inserts = yield serialize(added);
-    // Omit absent operations: CSS/N3 versions can treat an empty formula as
-    // the default graph and then reject the patch's own blank-node subject.
-    var operations = [];
-    if (removed.length) operations.push("solid:where { ".concat(deletes, " }"), "solid:deletes { ".concat(deletes, " }"));
-    if (added.length) operations.push("solid:inserts { ".concat(inserts, " }"));
-    return "@prefix solid: <http://www.w3.org/ns/solid/terms#>.\n_:patch a solid:InsertDeletePatch;\n ".concat(operations.join(";\n "), ".\n");
-  });
-  return _buildMetadataPatch.apply(this, arguments);
-}
-function writeMetadataTurtle(_x4, _x5, _x6, _x7) {
-  return _writeMetadataTurtle.apply(this, arguments);
-}
-function _writeMetadataTurtle() {
-  _writeMetadataTurtle = _asyncToGenerator(function* (url, previous, next, fetch) {
-    var {
-      etag = ""
-    } = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : {};
-    var response;
-    if (previous === null) {
-      var target = new URL(url);
-      var slug = target.pathname.slice(target.pathname.lastIndexOf("/") + 1);
-      response = yield fetch(new URL("./", target).href, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/turtle",
-          Slug: slug
-        },
-        body: next,
-        redirect: "error"
-      });
-      if (response.ok) {
-        var _response$headers, _response$headers$get;
-        var location = (_response$headers = response.headers) === null || _response$headers === void 0 || (_response$headers$get = _response$headers.get) === null || _response$headers$get === void 0 ? void 0 : _response$headers$get.call(_response$headers, "Location");
-        if (!location || new URL(location, url).href !== target.href) {
-          var error = new Error("The Pod did not create the requested metadata URL. Its Location must match the stable dataset identifier.");
-          throw error;
-        }
-      }
-    } else {
-      var body = yield buildMetadataPatch(previous, next, url);
-      if (!body) return {
-        ok: true,
-        status: 204,
-        url
-      };
-      response = yield fetch(url, {
-        method: "PATCH",
-        headers: _objectSpread2$2({
-          "Content-Type": "text/n3"
-        }, etag ? {
-          "If-Match": etag
-        } : {}),
-        body,
-        redirect: "error"
-      });
-    }
-    if (!response.ok) {
-      var _error = new Error("Metadata write failed (".concat(response.status, "): ").concat(url));
-      _error.status = response.status;
-      throw _error;
-    }
-    return response;
-  });
-  return _writeMetadataTurtle.apply(this, arguments);
-}
-function saveProfileDocument(_x8, _x9, _x10, _x11) {
-  return _saveProfileDocument.apply(this, arguments);
-}
-function _saveProfileDocument() {
-  _saveProfileDocument = _asyncToGenerator(function* (url, previous, next, fetch) {
-    return writeMetadataTurtle(url, previous ? yield solidClient.solidDatasetAsTurtle(previous) : null, yield solidClient.solidDatasetAsTurtle(next), fetch);
-  });
-  return _saveProfileDocument.apply(this, arguments);
-}
-function profileDistributions(input) {
-  var _input$semanticModels;
-  if (input.distributions != null && !Array.isArray(input.distributions)) throw new Error("Distributions must be an array.");
-  var supplied = Array.isArray(input.distributions) && input.distributions.length ? input.distributions : [{
-    url: "",
-    downloadURL: input.distribution_access_type === "access" ? "" : input.access_url_dataset,
-    accessURL: input.distribution_access_type === "access" ? input.access_url_dataset : "",
-    mediaType: input.file_format,
-    conformsTo: (_input$semanticModels = input.semanticModels) !== null && _input$semanticModels !== void 0 && _input$semanticModels.length ? input.semanticModels : [input.access_url_semantic_model].filter(Boolean)
-  }];
-  return supplied.map((item, index) => {
-    var _input$distributions;
-    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Each distribution must be an object.");
-    var current = _objectSpread2$2({}, item);
-    if (index === 0 && (_input$distributions = input.distributions) !== null && _input$distributions !== void 0 && _input$distributions.length && Object.hasOwn(input, "access_url_dataset")) {
-      current.downloadURL = input.distribution_access_type === "access" ? "" : input.access_url_dataset;
-      current.accessURL = input.distribution_access_type === "access" ? input.access_url_dataset : current.accessURL;
-      current.mediaType = input.file_format || current.mediaType;
-      if (Object.hasOwn(input, "access_url_semantic_model")) {
-        current.conformsTo = [input.access_url_semantic_model, ...(current.conformsTo || []).slice(1)].filter(Boolean);
-      }
-    }
-    if (current.conformsTo != null && !Array.isArray(current.conformsTo)) throw new Error("Model/schema references must be an array of IRIs.");
-    return _objectSpread2$2(_objectSpread2$2({}, current), {}, {
-      conformsTo: [...new Set(current.conformsTo || [])]
-    });
-  });
-}
-function assertProfileDistributions(distributions) {
-  var absoluteIri = value => {
-    try {
-      return Boolean(typeof value === "string" && value && new URL(value).protocol && !/[<>"{}|^`\\\s]/.test(value));
-    } catch (_unused) {
-      return false;
-    }
-  };
-  if (!Array.isArray(distributions) || !distributions.length) throw new Error("At least one distribution is required.");
-  for (var distribution of distributions) {
-    if (!absoluteIri(distribution.downloadURL) || !/^https?:/.test(distribution.downloadURL)) {
-      throw new Error("A direct HTTP(S) download URL is required; an access or landing-page link alone does not satisfy the Solid DCAT Profile.");
-    }
-    if (typeof distribution.mediaType !== "string" || !distribution.mediaType.trim()) throw new Error("A media type is required for every distribution.");
-    if (!Array.isArray(distribution.conformsTo) || !distribution.conformsTo.length || distribution.conformsTo.some(url => !absoluteIri(url))) {
-      throw new Error("A model or schema IRI is required for every distribution.");
-    }
-  }
-}
-
 var isNotFound$1 = error => {
   var _error$response, _error$response2;
   return (error === null || error === void 0 ? void 0 : error.statusCode) === 404 || (error === null || error === void 0 ? void 0 : error.status) === 404 || (error === null || error === void 0 || (_error$response = error.response) === null || _error$response === void 0 ? void 0 : _error$response.status) === 404 || (error === null || error === void 0 || (_error$response2 = error.response) === null || _error$response2 === void 0 ? void 0 : _error$response2.statusCode) === 404;
@@ -10817,7 +11178,7 @@ var toCatalogDatasetRef = (catalogDocUrl, datasetUrl) => {
     var catalogDir = catalog.pathname.replace(/[^/]+$/, "");
     if (!dataset.pathname.startsWith(catalogDir)) return datasetUrl;
     var relPath = dataset.pathname.slice(catalogDir.length);
-    return "".concat(relPath).concat(dataset.hash || "");
+    return "".concat(relPath).concat(dataset.search).concat(dataset.hash);
   } catch (_unused2) {
     return datasetUrl;
   }
@@ -10873,6 +11234,30 @@ var assertExactCatalogResponse = (response, catalogDocUrl, operation) => {
     throw new Error("Catalog ".concat(operation, " did not use the exact resource URL."));
   }
 };
+
+// Only the record must be discoverable. Never use the owner's session or
+// follow a redirect to a sign-in page when checking the public view.
+var assertPublicMetadata = /*#__PURE__*/function () {
+  var _ref2 = _asyncToGenerator(function* (url) {
+    var response = yield globalThis.fetch(url, {
+      method: "HEAD",
+      headers: {
+        Accept: "text/turtle"
+      },
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer"
+    });
+    assertExactCatalogResponse(response, url, "metadata check");
+    if (response.status !== 200) {
+      throw new Error("Catalog metadata is not publicly readable (".concat(response.status, "): ").concat(url));
+    }
+  });
+  return function assertPublicMetadata(_x) {
+    return _ref2.apply(this, arguments);
+  };
+}();
 var parseCatalogSnapshot = (turtle, catalogDocUrl) => {
   var quads;
   try {
@@ -10901,7 +11286,7 @@ var parseCatalogSnapshot = (turtle, catalogDocUrl) => {
   };
 };
 var readCatalogSnapshot = /*#__PURE__*/function () {
-  var _ref2 = _asyncToGenerator(function* (fetch, catalogDocUrl) {
+  var _ref3 = _asyncToGenerator(function* (fetch, catalogDocUrl) {
     var response = yield fetch(catalogDocUrl, {
       method: "GET",
       headers: {
@@ -10936,12 +11321,12 @@ var readCatalogSnapshot = /*#__PURE__*/function () {
       etag
     }, parseCatalogSnapshot(turtle, catalogDocUrl));
   });
-  return function readCatalogSnapshot(_x, _x2) {
-    return _ref2.apply(this, arguments);
+  return function readCatalogSnapshot(_x2, _x3) {
+    return _ref3.apply(this, arguments);
   };
 }();
 var mutateCatalogDocument = /*#__PURE__*/function () {
-  var _ref3 = _asyncToGenerator(function* (session, catalogDocUrl, mutateDatasetRefs) {
+  var _ref4 = _asyncToGenerator(function* (session, catalogDocUrl, mutateDatasetRefs) {
     var metadata = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
     if (!session || typeof session.fetch !== "function") {
       throw new Error("An authenticated Solid session is required.");
@@ -11005,12 +11390,12 @@ var mutateCatalogDocument = /*#__PURE__*/function () {
     conflict.status = 412;
     throw conflict;
   });
-  return function mutateCatalogDocument(_x3, _x4, _x5) {
-    return _ref3.apply(this, arguments);
+  return function mutateCatalogDocument(_x4, _x5, _x6) {
+    return _ref4.apply(this, arguments);
   };
 }();
 var ensureCatalogDocument = /*#__PURE__*/function () {
-  var _ref4 = _asyncToGenerator(function* (session, catalogDocUrl) {
+  var _ref5 = _asyncToGenerator(function* (session, catalogDocUrl) {
     var {
       title,
       description,
@@ -11022,8 +11407,8 @@ var ensureCatalogDocument = /*#__PURE__*/function () {
       contactPoint: contactPoint || ""
     });
   });
-  return function ensureCatalogDocument(_x6, _x7) {
-    return _ref4.apply(this, arguments);
+  return function ensureCatalogDocument(_x7, _x8) {
+    return _ref5.apply(this, arguments);
   };
 }();
 var getPodRoot$1 = webId => {
@@ -11154,7 +11539,7 @@ var clearCache = () => {
   window.localStorage.removeItem(CACHE_KEY);
 };
 var ensureContainer = /*#__PURE__*/function () {
-  var _ref6 = _asyncToGenerator(function* (containerUrl, fetch) {
+  var _ref7 = _asyncToGenerator(function* (containerUrl, fetch) {
     try {
       var res = yield fetch(containerUrl, {
         method: "GET",
@@ -11180,8 +11565,8 @@ var ensureContainer = /*#__PURE__*/function () {
       throw err;
     }
   });
-  return function ensureContainer(_x11, _x12) {
-    return _ref6.apply(this, arguments);
+  return function ensureContainer(_x12, _x13) {
+    return _ref7.apply(this, arguments);
   };
 }();
 
@@ -11191,7 +11576,7 @@ var getResourceWithAcl = (url, fetch) => solidClient.getResourceInfoWithAcl(url,
   fetch
 });
 var getResourceAndAcl = /*#__PURE__*/function () {
-  var _ref7 = _asyncToGenerator(function* (url, fetch) {
+  var _ref8 = _asyncToGenerator(function* (url, fetch) {
     var resource = yield getResourceWithAcl(url, fetch);
     var resourceAcl;
     if (!solidClient.hasResourceAcl(resource)) {
@@ -11207,12 +11592,12 @@ var getResourceAndAcl = /*#__PURE__*/function () {
       resourceAcl
     };
   });
-  return function getResourceAndAcl(_x13, _x14) {
-    return _ref7.apply(this, arguments);
+  return function getResourceAndAcl(_x14, _x15) {
+    return _ref8.apply(this, arguments);
   };
 }();
 var setPublicReadAccess = /*#__PURE__*/function () {
-  var _ref8 = _asyncToGenerator(function* (url, fetch, read) {
+  var _ref9 = _asyncToGenerator(function* (url, fetch, read) {
     var {
       resource,
       resourceAcl
@@ -11227,8 +11612,8 @@ var setPublicReadAccess = /*#__PURE__*/function () {
       fetch
     });
   });
-  return function setPublicReadAccess(_x15, _x16, _x17) {
-    return _ref8.apply(this, arguments);
+  return function setPublicReadAccess(_x16, _x17, _x18) {
+    return _ref9.apply(this, arguments);
   };
 }();
 
@@ -11250,7 +11635,7 @@ var saveWebIdProfile = (webId, dataset, fetch) => {
   });
 };
 var setCatalogLinkInProfile = /*#__PURE__*/function () {
-  var _ref9 = _asyncToGenerator(function* (webId, catalogUrl, fetch) {
+  var _ref10 = _asyncToGenerator(function* (webId, catalogUrl, fetch) {
     if (!webId || !catalogUrl) return;
     var profileDocUrl = webId.split("#")[0];
     var profileDataset = yield solidClient.getSolidDataset(profileDocUrl, {
@@ -11270,12 +11655,12 @@ var setCatalogLinkInProfile = /*#__PURE__*/function () {
     var updatedProfile = solidClient.setThing(profileDataset, profileThing);
     yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
-  return function setCatalogLinkInProfile(_x18, _x19, _x20) {
-    return _ref9.apply(this, arguments);
+  return function setCatalogLinkInProfile(_x19, _x20, _x21) {
+    return _ref10.apply(this, arguments);
   };
 }();
 var loadRegistryConfig = /*#__PURE__*/function () {
-  var _ref10 = _asyncToGenerator(function* (webId, fetch) {
+  var _ref11 = _asyncToGenerator(function* (webId, fetch) {
     var {
       podRoot = "",
       onLoadError
@@ -11311,12 +11696,12 @@ var loadRegistryConfig = /*#__PURE__*/function () {
       };
     }
   });
-  return function loadRegistryConfig(_x21, _x22) {
-    return _ref10.apply(this, arguments);
+  return function loadRegistryConfig(_x22, _x23) {
+    return _ref11.apply(this, arguments);
   };
 }();
 var saveRegistryConfig = /*#__PURE__*/function () {
-  var _ref11 = _asyncToGenerator(function* (webId, fetch, config) {
+  var _ref12 = _asyncToGenerator(function* (webId, fetch, config) {
     var {
       podRoot = ""
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
@@ -11347,21 +11732,21 @@ var saveRegistryConfig = /*#__PURE__*/function () {
     var updatedProfile = solidClient.setThing(profileDataset, profileThing);
     yield saveWebIdProfile(webId, updatedProfile, fetch);
   });
-  return function saveRegistryConfig(_x23, _x24, _x25) {
-    return _ref11.apply(this, arguments);
-  };
-}();
-var ensureRegistryContainer = /*#__PURE__*/function () {
-  var _ref12 = _asyncToGenerator(function* (containerUrl, fetch) {
-    yield ensureContainer(containerUrl, fetch);
-    yield makePublicReadable(containerUrl, fetch);
-  });
-  return function ensureRegistryContainer(_x26, _x27) {
+  return function saveRegistryConfig(_x24, _x25, _x26) {
     return _ref12.apply(this, arguments);
   };
 }();
+var ensureRegistryContainer = /*#__PURE__*/function () {
+  var _ref13 = _asyncToGenerator(function* (containerUrl, fetch) {
+    yield ensureContainer(containerUrl, fetch);
+    yield makePublicReadable(containerUrl, fetch);
+  });
+  return function ensureRegistryContainer(_x27, _x28) {
+    return _ref13.apply(this, arguments);
+  };
+}();
 var ensurePrivateRegistryContainer = /*#__PURE__*/function () {
-  var _ref13 = _asyncToGenerator(function* (webId, fetch, privateRegistryUrl) {
+  var _ref14 = _asyncToGenerator(function* (webId, fetch, privateRegistryUrl) {
     var {
       podRoot = ""
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
@@ -11371,12 +11756,12 @@ var ensurePrivateRegistryContainer = /*#__PURE__*/function () {
     yield ensureRegistryContainer(target, fetch);
     return target;
   });
-  return function ensurePrivateRegistryContainer(_x28, _x29, _x30) {
-    return _ref13.apply(this, arguments);
+  return function ensurePrivateRegistryContainer(_x29, _x30, _x31) {
+    return _ref14.apply(this, arguments);
   };
 }();
 var resolveRegistryConfig = /*#__PURE__*/function () {
-  var _ref14 = _asyncToGenerator(function* (webId, fetch, override) {
+  var _ref15 = _asyncToGenerator(function* (webId, fetch, override) {
     var podRoot = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : "";
     var base = override || (yield loadRegistryConfig(webId, fetch, {
       podRoot
@@ -11390,12 +11775,12 @@ var resolveRegistryConfig = /*#__PURE__*/function () {
       privateRegistry
     };
   });
-  return function resolveRegistryConfig(_x31, _x32, _x33) {
-    return _ref14.apply(this, arguments);
+  return function resolveRegistryConfig(_x32, _x33, _x34) {
+    return _ref15.apply(this, arguments);
   };
 }();
 var registerWebIdInRegistryContainer = /*#__PURE__*/function () {
-  var _ref15 = _asyncToGenerator(function* (containerUrl, fetch, memberWebId) {
+  var _ref16 = _asyncToGenerator(function* (containerUrl, fetch, memberWebId) {
     var {
       allowCreate
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
@@ -11433,12 +11818,12 @@ var registerWebIdInRegistryContainer = /*#__PURE__*/function () {
       throw new Error("Failed to write registry (".concat(normalizedUrl, "): ").concat(res.status));
     }
   });
-  return function registerWebIdInRegistryContainer(_x34, _x35, _x36) {
-    return _ref15.apply(this, arguments);
+  return function registerWebIdInRegistryContainer(_x35, _x36, _x37) {
+    return _ref16.apply(this, arguments);
   };
 }();
 var registerWebIdInRegistries = /*#__PURE__*/function () {
-  var _ref16 = _asyncToGenerator(function* (webId, fetch, registryConfig) {
+  var _ref17 = _asyncToGenerator(function* (webId, fetch, registryConfig) {
     var podRoot = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : "";
     if (!webId) return;
     var config = yield resolveRegistryConfig(webId, fetch, registryConfig, podRoot);
@@ -11462,12 +11847,12 @@ var registerWebIdInRegistries = /*#__PURE__*/function () {
       }
     }
   });
-  return function registerWebIdInRegistries(_x37, _x38, _x39) {
-    return _ref16.apply(this, arguments);
+  return function registerWebIdInRegistries(_x38, _x39, _x40) {
+    return _ref17.apply(this, arguments);
   };
 }();
 var loadRegistryMembersFromContainer = /*#__PURE__*/function () {
-  var _ref17 = _asyncToGenerator(function* (containerUrl, fetch) {
+  var _ref18 = _asyncToGenerator(function* (containerUrl, fetch) {
     var {
       onLoadError
     } = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
@@ -11501,12 +11886,12 @@ var loadRegistryMembersFromContainer = /*#__PURE__*/function () {
       return [];
     }
   });
-  return function loadRegistryMembersFromContainer(_x40, _x41) {
-    return _ref17.apply(this, arguments);
+  return function loadRegistryMembersFromContainer(_x41, _x42) {
+    return _ref18.apply(this, arguments);
   };
 }();
 var syncRegistryMembersInContainer = /*#__PURE__*/function () {
-  var _ref18 = _asyncToGenerator(function* (containerUrl, fetch, members) {
+  var _ref19 = _asyncToGenerator(function* (containerUrl, fetch, members) {
     var {
       allowCreate
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
@@ -11551,12 +11936,12 @@ var syncRegistryMembersInContainer = /*#__PURE__*/function () {
       }
     }
   });
-  return function syncRegistryMembersInContainer(_x42, _x43, _x44) {
-    return _ref18.apply(this, arguments);
+  return function syncRegistryMembersInContainer(_x43, _x44, _x45) {
+    return _ref19.apply(this, arguments);
   };
 }();
 var ensureCatalogStructure = /*#__PURE__*/function () {
-  var _ref19 = _asyncToGenerator(function* (session) {
+  var _ref20 = _asyncToGenerator(function* (session) {
     var _session$info;
     var {
       title,
@@ -11597,12 +11982,12 @@ var ensureCatalogStructure = /*#__PURE__*/function () {
       catalogUrl: catalogResourceUrl
     };
   });
-  return function ensureCatalogStructure(_x45) {
-    return _ref19.apply(this, arguments);
+  return function ensureCatalogStructure(_x46) {
+    return _ref20.apply(this, arguments);
   };
 }();
 var resolveCatalogContextFromWebId = /*#__PURE__*/function () {
-  var _ref22 = _asyncToGenerator(function* (webId, fetch) {
+  var _ref23 = _asyncToGenerator(function* (webId, fetch) {
     var knownCatalogUrl = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : "";
     var {
       forWrite = false
@@ -11627,11 +12012,11 @@ var resolveCatalogContextFromWebId = /*#__PURE__*/function () {
       return catalogOrigin(fallback);
     }
   });
-  return function resolveCatalogContextFromWebId(_x49, _x50) {
-    return _ref22.apply(this, arguments);
+  return function resolveCatalogContextFromWebId(_x50, _x51) {
+    return _ref23.apply(this, arguments);
   };
 }();
-function writableCatalogContext(_x51) {
+function writableCatalogContext(_x52) {
   return _writableCatalogContext.apply(this, arguments);
 }
 function _writableCatalogContext() {
@@ -11645,16 +12030,16 @@ function _writableCatalogContext() {
   return _writableCatalogContext.apply(this, arguments);
 }
 var resolveCatalogUrlFromWebId = /*#__PURE__*/function () {
-  var _ref23 = _asyncToGenerator(function* (webId, fetch) {
+  var _ref24 = _asyncToGenerator(function* (webId, fetch) {
     var _yield$resolveCatalog;
     return ((_yield$resolveCatalog = yield resolveCatalogContextFromWebId(webId, fetch)) === null || _yield$resolveCatalog === void 0 ? void 0 : _yield$resolveCatalog.catalogUrl) || getCatalogResourceUrl(webId);
   });
-  return function resolveCatalogUrlFromWebId(_x52, _x53) {
-    return _ref23.apply(this, arguments);
+  return function resolveCatalogUrlFromWebId(_x53, _x54) {
+    return _ref24.apply(this, arguments);
   };
 }();
 var loadRegistryMembers = /*#__PURE__*/function () {
-  var _ref24 = _asyncToGenerator(function* (webId, fetch) {
+  var _ref25 = _asyncToGenerator(function* (webId, fetch) {
     var {
       podRoot = "",
       onLoadError
@@ -11698,8 +12083,8 @@ var loadRegistryMembers = /*#__PURE__*/function () {
     }
     return Array.from(members);
   });
-  return function loadRegistryMembers(_x54, _x55) {
-    return _ref24.apply(this, arguments);
+  return function loadRegistryMembers(_x55, _x56) {
+    return _ref25.apply(this, arguments);
   };
 }();
 var parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
@@ -11712,7 +12097,8 @@ var parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
   var seriesMembersRaw = safeGetUrlAll(datasetThing, DCAT_SERIES_MEMBER);
   var isService = types.includes(DATA_SERVICE);
   var isSeries = types.includes(DCAT_DATASET_SERIES) || types.includes(vocabCommonRdf.DCAT.DatasetSeries) || types.includes("http://www.w3.org/ns/dcat#DatasetSeries") || seriesMembersRaw.length > 0;
-  var title = getAnyString(datasetThing, vocabCommonRdf.DCTERMS.title) || "Untitled dataset";
+  // Cards and detail views provide display fallbacks. Keep an absent title empty in the editor.
+  var title = getAnyString(datasetThing, vocabCommonRdf.DCTERMS.title) || "";
   var description = getAnyString(datasetThing, vocabCommonRdf.DCTERMS.description) || "";
   var issued = solidClient.getDatetime(datasetThing, vocabCommonRdf.DCTERMS.issued);
   var modified = solidClient.getDatetime(datasetThing, vocabCommonRdf.DCTERMS.modified);
@@ -11758,7 +12144,8 @@ var parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
       contactType = "url";
     }
   }
-  var legacyModels = [...safeGetUrlAll(datasetThing, vocabCommonRdf.DCTERMS.conformsTo), ...safeGetUrlAll(datasetThing, LEGACY_DCAT_CONFORMS_TO)];
+  var datasetSemanticModels = safeGetUrlAll(datasetThing, vocabCommonRdf.DCTERMS.conformsTo);
+  var legacyModels = [...datasetSemanticModels, ...safeGetUrlAll(datasetThing, LEGACY_DCAT_CONFORMS_TO)];
   var distributions = safeGetUrlAll(datasetThing, vocabCommonRdf.DCAT.distribution).map(url => {
     var distributionUrl = resolveUrl(url, baseIri);
     var thing = solidClient.getThing(datasetDoc, distributionUrl) || solidClient.getThing(datasetDoc, url);
@@ -11796,6 +12183,7 @@ var parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
     access_url_dataset: accessUrlDataset,
     access_url_semantic_model: accessUrlModel,
     distributions,
+    datasetSemanticModels,
     semanticModels,
     file_format: fileFormat,
     distribution_access_type: distributionAccessType,
@@ -11816,7 +12204,7 @@ var parseDatasetFromDoc = (datasetDoc, datasetUrl) => {
   });
 };
 var loadCatalogDatasets = /*#__PURE__*/function () {
-  var _ref25 = _asyncToGenerator(function* (catalogUrl, fetch, onLoadError) {
+  var _ref26 = _asyncToGenerator(function* (catalogUrl, fetch, onLoadError) {
     var documents = new Map();
     var visited = new Set();
     var datasets = new Map();
@@ -11835,7 +12223,7 @@ var loadCatalogDatasets = /*#__PURE__*/function () {
     var _loop2 = function* _loop2() {
       var next = [];
       yield Promise.all(pending.map(/*#__PURE__*/function () {
-        var _ref26 = _asyncToGenerator(function* (url) {
+        var _ref27 = _asyncToGenerator(function* (url) {
           if (visited.has(url)) return;
           visited.add(url);
           try {
@@ -11886,8 +12274,8 @@ var loadCatalogDatasets = /*#__PURE__*/function () {
             if (isCatalog) throw err;
           }
         });
-        return function (_x59) {
-          return _ref26.apply(this, arguments);
+        return function (_x60) {
+          return _ref27.apply(this, arguments);
         };
       }()));
       pending = [...new Set(next)].filter(url => !visited.has(url));
@@ -11897,8 +12285,8 @@ var loadCatalogDatasets = /*#__PURE__*/function () {
     }
     return [...datasets.values()];
   });
-  return function loadCatalogDatasets(_x56, _x57, _x58) {
-    return _ref25.apply(this, arguments);
+  return function loadCatalogDatasets(_x57, _x58, _x59) {
+    return _ref26.apply(this, arguments);
   };
 }();
 var mergeDatasets = lists => {
@@ -11923,7 +12311,7 @@ var mergeDatasets = lists => {
   return Array.from(map.values());
 };
 var loadAggregatedDatasets = /*#__PURE__*/function () {
-  var _ref27 = _asyncToGenerator(function* (session, fetchOverride) {
+  var _ref28 = _asyncToGenerator(function* (session, fetchOverride) {
     var _session$info3, _session$info4;
     var {
       researchRegistries,
@@ -12029,7 +12417,7 @@ var loadAggregatedDatasets = /*#__PURE__*/function () {
       catalogs: _objectSpread2$2({}, cache.catalogs)
     });
     var fetchCatalog = /*#__PURE__*/function () {
-      var _ref28 = _asyncToGenerator(function* (catalogUrl) {
+      var _ref29 = _asyncToGenerator(function* (catalogUrl) {
         try {
           var datasets = yield loadCatalogDatasets(catalogUrl, fetch, _onLoadError);
           updatedCache.catalogs[catalogUrl] = {
@@ -12061,8 +12449,8 @@ var loadAggregatedDatasets = /*#__PURE__*/function () {
           };
         }
       });
-      return function fetchCatalog(_x62) {
-        return _ref28.apply(this, arguments);
+      return function fetchCatalog(_x63) {
+        return _ref29.apply(this, arguments);
       };
     }();
     for (var catalogUrl of uniqueCatalogUrls) {
@@ -12100,8 +12488,8 @@ var loadAggregatedDatasets = /*#__PURE__*/function () {
       catalogs: uniqueCatalogUrls
     };
   });
-  return function loadAggregatedDatasets(_x60, _x61) {
-    return _ref27.apply(this, arguments);
+  return function loadAggregatedDatasets(_x61, _x62) {
+    return _ref28.apply(this, arguments);
   };
 }();
 var DCAT_DATASET_SERIES = "http://www.w3.org/ns/dcat#DatasetSeries";
@@ -12118,7 +12506,7 @@ var isValidUrl = value => {
   }
 };
 var buildDatasetResource = function buildDatasetResource(datasetDocUrl, input) {
-  var _ref29, _input$in_series;
+  var _ref30, _input$in_series;
   var previous = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : null;
   var datasetUrl = "".concat(datasetDocUrl, "#it");
   var datasetThing = previous || solidClient.createThing({
@@ -12147,11 +12535,12 @@ var buildDatasetResource = function buildDatasetResource(datasetDocUrl, input) {
   }
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCAT.contactPoint);
   datasetThing = applyDatasetThemes(datasetThing, input, toThemeIri, previous);
-  datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCTERMS.conformsTo);
+  // This form edits distribution schemas. Keep dataset-level dct:conformsTo
+  // on the existing RDF subject, even if an older client omitted it from input.
   datasetThing = solidClient.removeAll(datasetThing, LEGACY_DCAT_CONFORMS_TO);
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCTERMS.accessRights);
   datasetThing = solidClient.setStringNoLocale(datasetThing, vocabCommonRdf.DCTERMS.accessRights, input.is_public ? "public" : "restricted");
-  var inSeries = (_ref29 = (_input$in_series = input.in_series) !== null && _input$in_series !== void 0 ? _input$in_series : input.inSeries) !== null && _ref29 !== void 0 ? _ref29 : previous ? solidClient.getUrlAll(previous, DCAT_IN_SERIES) : [];
+  var inSeries = (_ref30 = (_input$in_series = input.in_series) !== null && _input$in_series !== void 0 ? _input$in_series : input.inSeries) !== null && _ref30 !== void 0 ? _ref30 : previous ? solidClient.getUrlAll(previous, DCAT_IN_SERIES) : [];
   datasetThing = solidClient.removeAll(datasetThing, DCAT_IN_SERIES);
   if (inSeries) {
     var seriesList = Array.isArray(inSeries) ? inSeries : [inSeries];
@@ -12262,7 +12651,7 @@ var getAclTargetUrl = resourceUrl => {
   return target.href;
 };
 var ensurePublicReadOnlyResourceAccess = /*#__PURE__*/function () {
-  var _ref30 = _asyncToGenerator(function* (session, resourceUrl) {
+  var _ref31 = _asyncToGenerator(function* (session, resourceUrl) {
     var _session$info7;
     var {
       podRoot = ""
@@ -12286,12 +12675,12 @@ var ensurePublicReadOnlyResourceAccess = /*#__PURE__*/function () {
       throw new Error("Resource does not have verified public read-only access after ACL update: ".concat(resourceUrl));
     }
   });
-  return function ensurePublicReadOnlyResourceAccess(_x63, _x64) {
-    return _ref30.apply(this, arguments);
+  return function ensurePublicReadOnlyResourceAccess(_x64, _x65) {
+    return _ref31.apply(this, arguments);
   };
 }();
 var ensureRestrictedResourceAccess = /*#__PURE__*/function () {
-  var _ref31 = _asyncToGenerator(function* (session, resourceUrl) {
+  var _ref32 = _asyncToGenerator(function* (session, resourceUrl) {
     var _session$info8;
     var {
       podRoot = ""
@@ -12312,12 +12701,12 @@ var ensureRestrictedResourceAccess = /*#__PURE__*/function () {
       throw new Error("Resource still has public access after ACL update: ".concat(resourceUrl));
     }
   });
-  return function ensureRestrictedResourceAccess(_x65, _x66) {
-    return _ref31.apply(this, arguments);
+  return function ensureRestrictedResourceAccess(_x66, _x67) {
+    return _ref32.apply(this, arguments);
   };
 }();
 var syncLinkedResourceAccess = /*#__PURE__*/function () {
-  var _ref32 = _asyncToGenerator(function* (session, input) {
+  var _ref33 = _asyncToGenerator(function* (session, input) {
     var distributions = profileDistributions(input);
     var downloadUrls = new Set(distributions.map(item => item.downloadURL).filter(Boolean));
     var urls = [...new Set([...downloadUrls, ...distributions.flatMap(item => item.conformsTo)])];
@@ -12352,8 +12741,8 @@ var syncLinkedResourceAccess = /*#__PURE__*/function () {
       }
     }
   });
-  return function syncLinkedResourceAccess(_x67, _x68) {
-    return _ref32.apply(this, arguments);
+  return function syncLinkedResourceAccess(_x68, _x69) {
+    return _ref33.apply(this, arguments);
   };
 }();
 var withCatalogRecord = function withCatalogRecord(document, docUrl, datasetUrl) {
@@ -12377,7 +12766,7 @@ var withCatalogRecord = function withCatalogRecord(document, docUrl, datasetUrl)
   return solidClient.setThing(document, record);
 };
 var readExistingMetadata = /*#__PURE__*/function () {
-  var _ref33 = _asyncToGenerator(function* (url, fetch) {
+  var _ref34 = _asyncToGenerator(function* (url, fetch) {
     var allowCreate = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : true;
     try {
       return yield solidClient.getSolidDataset(url, {
@@ -12388,8 +12777,8 @@ var readExistingMetadata = /*#__PURE__*/function () {
       throw error;
     }
   });
-  return function readExistingMetadata(_x69, _x70) {
-    return _ref33.apply(this, arguments);
+  return function readExistingMetadata(_x70, _x71) {
+    return _ref34.apply(this, arguments);
   };
 }();
 var addDistributionDescriptions = (document, datasetThing, docUrl, input) => {
@@ -12424,7 +12813,7 @@ var addDistributionDescriptions = (document, datasetThing, docUrl, input) => {
   return solidClient.setThing(document, datasetThing);
 };
 var prepareDatasetDocument = /*#__PURE__*/function () {
-  var _ref34 = _asyncToGenerator(function* (session, datasetDocUrl, input) {
+  var _ref35 = _asyncToGenerator(function* (session, datasetDocUrl, input) {
     var {
       allowCreate = true,
       createOnly = false
@@ -12455,32 +12844,35 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareDatasetDocument(_x71, _x72, _x73) {
-    return _ref34.apply(this, arguments);
+  return function prepareDatasetDocument(_x72, _x73, _x74) {
+    return _ref35.apply(this, arguments);
   };
 }();
 var writeDatasetDocument = /*#__PURE__*/function () {
-  var _ref35 = _asyncToGenerator(function* (session, datasetDocUrl, input) {
+  var _ref36 = _asyncToGenerator(function* (session, datasetDocUrl, input) {
     var options = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
     var {
       previous,
       document
     } = options.prepared || (yield prepareDatasetDocument(session, datasetDocUrl, input, options));
+    // Editing must never open an existing private record as a side effect.
+    if (previous) yield assertPublicMetadata(datasetDocUrl);
     yield saveProfileDocument(datasetDocUrl, previous, document, session.fetch);
     try {
       yield makePublicReadable(datasetDocUrl, session.fetch);
+      yield assertPublicMetadata(datasetDocUrl);
       yield syncLinkedResourceAccess(session, input);
     } catch (error) {
       if (!previous) error.catalogDatasetCreated = true;
       throw error;
     }
   });
-  return function writeDatasetDocument(_x74, _x75, _x76) {
-    return _ref35.apply(this, arguments);
+  return function writeDatasetDocument(_x75, _x76, _x77) {
+    return _ref36.apply(this, arguments);
   };
 }();
 var validateSeriesMembers = /*#__PURE__*/function () {
-  var _ref36 = _asyncToGenerator(function* (session, urls) {
+  var _ref37 = _asyncToGenerator(function* (session, urls) {
     var members = [];
     var _loop3 = function* _loop3() {
       var doc = yield solidClient.getSolidDataset(getDocumentUrl(url), {
@@ -12515,12 +12907,12 @@ var validateSeriesMembers = /*#__PURE__*/function () {
     }
     return members;
   });
-  return function validateSeriesMembers(_x77, _x78) {
-    return _ref36.apply(this, arguments);
+  return function validateSeriesMembers(_x78, _x79) {
+    return _ref37.apply(this, arguments);
   };
 }();
 var validateSeriesContainer = /*#__PURE__*/function () {
-  var _ref37 = _asyncToGenerator(function* (session, containerUrl) {
+  var _ref38 = _asyncToGenerator(function* (session, containerUrl) {
     var resourceUrls = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : [];
     if (!containerUrl || !containerUrl.endsWith("/")) {
       throw new Error("A dataset series must describe a Solid container. Select files from one container or supply its URL.");
@@ -12538,12 +12930,12 @@ var validateSeriesContainer = /*#__PURE__*/function () {
     }
     return containerType;
   });
-  return function validateSeriesContainer(_x79, _x80) {
-    return _ref37.apply(this, arguments);
+  return function validateSeriesContainer(_x80, _x81) {
+    return _ref38.apply(this, arguments);
   };
 }();
 var seriesInput = /*#__PURE__*/function () {
-  var _ref38 = _asyncToGenerator(function* (session, input) {
+  var _ref39 = _asyncToGenerator(function* (session, input) {
     var members = yield validateSeriesMembers(session, input.seriesMembers || []);
     var parents = [...new Set(members.map(member => new URL("./", member.access_url_dataset).href))];
     var containerUrl = input.container_url || input.access_url_dataset || (parents.length === 1 ? parents[0] : "");
@@ -12560,12 +12952,12 @@ var seriesInput = /*#__PURE__*/function () {
       }]
     });
   });
-  return function seriesInput(_x81, _x82) {
-    return _ref38.apply(this, arguments);
+  return function seriesInput(_x82, _x83) {
+    return _ref39.apply(this, arguments);
   };
 }();
 var prepareSeriesDocument = /*#__PURE__*/function () {
-  var _ref39 = _asyncToGenerator(function* (session, seriesDocUrl, input) {
+  var _ref40 = _asyncToGenerator(function* (session, seriesDocUrl, input) {
     var {
       createOnly = false
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
@@ -12587,25 +12979,27 @@ var prepareSeriesDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareSeriesDocument(_x83, _x84, _x85) {
-    return _ref39.apply(this, arguments);
+  return function prepareSeriesDocument(_x84, _x85, _x86) {
+    return _ref40.apply(this, arguments);
   };
 }();
 var writeSeriesDocument = /*#__PURE__*/function () {
-  var _ref40 = _asyncToGenerator(function* (session, seriesDocUrl, input, prepared) {
+  var _ref41 = _asyncToGenerator(function* (session, seriesDocUrl, input, prepared) {
     var {
       previous,
       document
     } = prepared || (yield prepareSeriesDocument(session, seriesDocUrl, input));
+    if (previous) yield assertPublicMetadata(seriesDocUrl);
     yield saveProfileDocument(seriesDocUrl, previous, document, session.fetch);
     yield makePublicReadable(seriesDocUrl, session.fetch);
+    yield assertPublicMetadata(seriesDocUrl);
   });
-  return function writeSeriesDocument(_x86, _x87, _x88, _x89) {
-    return _ref40.apply(this, arguments);
+  return function writeSeriesDocument(_x87, _x88, _x89, _x90) {
+    return _ref41.apply(this, arguments);
   };
 }();
 var updateCatalogDatasets = /*#__PURE__*/function () {
-  var _ref41 = _asyncToGenerator(function* (session, catalogDocUrl, datasetUrl) {
+  var _ref42 = _asyncToGenerator(function* (session, catalogDocUrl, datasetUrl) {
     var {
       remove,
       recordUrls = []
@@ -12617,6 +13011,7 @@ var updateCatalogDatasets = /*#__PURE__*/function () {
       var records = new Set(snapshot.recordRefs);
       if (remove) {
         current.delete(datasetRef);
+        current.delete(recordRef);
         records.delete(recordRef);
         recordUrls.forEach(url => records.delete(toCatalogDatasetRef(catalogDocUrl, url)));
       } else {
@@ -12626,14 +13021,14 @@ var updateCatalogDatasets = /*#__PURE__*/function () {
       snapshot.recordRefs = [...records];
       return current;
     });
-    yield makePublicReadable(catalogDocUrl, session.fetch);
+    if (!remove) yield makePublicReadable(catalogDocUrl, session.fetch);
   });
-  return function updateCatalogDatasets(_x90, _x91, _x92) {
-    return _ref41.apply(this, arguments);
+  return function updateCatalogDatasets(_x91, _x92, _x93) {
+    return _ref42.apply(this, arguments);
   };
 }();
 var linkDatasetToSeries = /*#__PURE__*/function () {
-  var _ref42 = _asyncToGenerator(function* (session, datasetUrl, seriesUrl) {
+  var _ref43 = _asyncToGenerator(function* (session, datasetUrl, seriesUrl) {
     if (!datasetUrl || !seriesUrl) return;
     var datasetDocUrl = getDocumentUrl(datasetUrl);
     var solidDataset;
@@ -12656,14 +13051,13 @@ var linkDatasetToSeries = /*#__PURE__*/function () {
     datasetThing = solidClient.addUrl(datasetThing, DCAT_IN_SERIES, seriesUrl);
     solidDataset = solidClient.setThing(solidDataset, datasetThing);
     yield saveProfileDocument(datasetDocUrl, previous, solidDataset, session.fetch);
-    yield makePublicReadable(datasetDocUrl, session.fetch);
   });
-  return function linkDatasetToSeries(_x93, _x94, _x95) {
-    return _ref42.apply(this, arguments);
+  return function linkDatasetToSeries(_x94, _x95, _x96) {
+    return _ref43.apply(this, arguments);
   };
 }();
 var unlinkDatasetFromSeries = /*#__PURE__*/function () {
-  var _ref43 = _asyncToGenerator(function* (session, datasetUrl, seriesUrl) {
+  var _ref44 = _asyncToGenerator(function* (session, datasetUrl, seriesUrl) {
     if (!datasetUrl || !seriesUrl) return;
     var datasetDocUrl = getDocumentUrl(datasetUrl);
     var solidDataset;
@@ -12690,8 +13084,8 @@ var unlinkDatasetFromSeries = /*#__PURE__*/function () {
     solidDataset = solidClient.setThing(solidDataset, datasetThing);
     yield saveProfileDocument(datasetDocUrl, previous, solidDataset, session.fetch);
   });
-  return function unlinkDatasetFromSeries(_x96, _x97, _x98) {
-    return _ref43.apply(this, arguments);
+  return function unlinkDatasetFromSeries(_x97, _x98, _x99) {
+    return _ref44.apply(this, arguments);
   };
 }();
 var generateIdentifier = () => {
@@ -12701,7 +13095,7 @@ var generateIdentifier = () => {
   return "dataset-".concat(Date.now());
 };
 var validateDatasetCreation = /*#__PURE__*/function () {
-  var _ref44 = _asyncToGenerator(function* (session, input) {
+  var _ref45 = _asyncToGenerator(function* (session, input) {
     var _session$info10, _session$info11;
     if (!(session !== null && session !== void 0 && (_session$info10 = session.info) !== null && _session$info10 !== void 0 && _session$info10.webId) || typeof session.fetch !== "function") throw new Error("An authenticated Solid session is required.");
     validateDatasetInput(input);
@@ -12726,12 +13120,12 @@ var validateDatasetCreation = /*#__PURE__*/function () {
       prepared
     };
   });
-  return function validateDatasetCreation(_x99, _x100) {
-    return _ref44.apply(this, arguments);
+  return function validateDatasetCreation(_x100, _x101) {
+    return _ref45.apply(this, arguments);
   };
 }();
 var createDataset = /*#__PURE__*/function () {
-  var _ref45 = _asyncToGenerator(function* (session, input) {
+  var _ref46 = _asyncToGenerator(function* (session, input) {
     var {
       podRoot,
       identifier,
@@ -12763,12 +13157,12 @@ var createDataset = /*#__PURE__*/function () {
       recordUrl: datasetDocUrl
     };
   });
-  return function createDataset(_x101, _x102) {
-    return _ref45.apply(this, arguments);
+  return function createDataset(_x102, _x103) {
+    return _ref46.apply(this, arguments);
   };
 }();
 var createDatasetSeries = /*#__PURE__*/function () {
-  var _ref46 = _asyncToGenerator(function* (session, input) {
+  var _ref47 = _asyncToGenerator(function* (session, input) {
     var _session$info12;
     if (!(session !== null && session !== void 0 && (_session$info12 = session.info) !== null && _session$info12 !== void 0 && _session$info12.webId)) throw new Error("No Solid WebID available.");
     var identifier = input.identifier || (input.datasetUrl ? getDocumentUrl(input.datasetUrl).split("/").pop().replace(/\.ttl$/, "") : generateIdentifier());
@@ -12801,12 +13195,12 @@ var createDatasetSeries = /*#__PURE__*/function () {
       recordUrl: seriesDocUrl
     };
   });
-  return function createDatasetSeries(_x103, _x104) {
-    return _ref46.apply(this, arguments);
+  return function createDatasetSeries(_x104, _x105) {
+    return _ref47.apply(this, arguments);
   };
 }();
 var updateDataset = /*#__PURE__*/function () {
-  var _ref47 = _asyncToGenerator(function* (session, input) {
+  var _ref48 = _asyncToGenerator(function* (session, input) {
     var _session$info13;
     if (!input.datasetUrl) throw new Error("Missing dataset URL.");
     validateDatasetInput(input);
@@ -12820,12 +13214,12 @@ var updateDataset = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function updateDataset(_x105, _x106) {
-    return _ref47.apply(this, arguments);
+  return function updateDataset(_x106, _x107) {
+    return _ref48.apply(this, arguments);
   };
 }();
 var updateDatasetSeries = /*#__PURE__*/function () {
-  var _ref48 = _asyncToGenerator(function* (session, input) {
+  var _ref49 = _asyncToGenerator(function* (session, input) {
     var seriesUrl = input.seriesUrl || input.datasetUrl;
     if (!seriesUrl) throw new Error("Missing series URL.");
     var context = yield writableCatalogContext(session);
@@ -12854,12 +13248,12 @@ var updateDatasetSeries = /*#__PURE__*/function () {
     }
     clearCache();
   });
-  return function updateDatasetSeries(_x107, _x108) {
-    return _ref48.apply(this, arguments);
+  return function updateDatasetSeries(_x108, _x109) {
+    return _ref49.apply(this, arguments);
   };
 }();
 var unlinkFromParentSeries = /*#__PURE__*/function () {
-  var _ref49 = _asyncToGenerator(function* (session, datasetUrl, podRoot) {
+  var _ref50 = _asyncToGenerator(function* (session, datasetUrl, podRoot) {
     var doc = yield readExistingMetadata(getDocumentUrl(datasetUrl), session.fetch);
     if (!doc) return;
     var thing = resolveDatasetThing(doc, datasetUrl);
@@ -12885,12 +13279,12 @@ var unlinkFromParentSeries = /*#__PURE__*/function () {
       if (_ret2 === 0) continue;
     }
   });
-  return function unlinkFromParentSeries(_x109, _x110, _x111) {
-    return _ref49.apply(this, arguments);
+  return function unlinkFromParentSeries(_x110, _x111, _x112) {
+    return _ref50.apply(this, arguments);
   };
 }();
 var deleteSeriesEntry = /*#__PURE__*/function () {
-  var _ref50 = _asyncToGenerator(function* (session, seriesUrl, identifier) {
+  var _ref51 = _asyncToGenerator(function* (session, seriesUrl, identifier) {
     if (!seriesUrl) return;
     var context = yield writableCatalogContext(session);
     assertCatalogDatasetDeletionTarget(context.podRoot, seriesUrl, identifier, SERIES_CONTAINER);
@@ -12915,25 +13309,29 @@ var deleteSeriesEntry = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function deleteSeriesEntry(_x112, _x113, _x114) {
-    return _ref50.apply(this, arguments);
+  return function deleteSeriesEntry(_x113, _x114, _x115) {
+    return _ref51.apply(this, arguments);
   };
 }();
 var deleteDatasetEntry = /*#__PURE__*/function () {
-  var _ref51 = _asyncToGenerator(function* (session, datasetUrl, identifier) {
+  var _ref52 = _asyncToGenerator(function* (session, datasetUrl, identifier) {
     var {
       podRoot: podRootOverride = ""
     } = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : {};
     if (!datasetUrl) return;
     var podRoot = podRootOverride || getPodRoot$1(session.info.webId);
     var safeDatasetUrl = assertCatalogDatasetDeletionTarget(podRoot, datasetUrl, identifier);
+    // Derive legacy paths from the validated direct dataset URL. Callers
+    // may supply just the URL without a separate identifier.
     var datasetDocUrl = getDocumentUrl(safeDatasetUrl);
+    var root = new URL("../../", datasetDocUrl).href;
+    var filename = new URL(datasetDocUrl).pathname.split("/").pop();
+    var recordDocUrl = "".concat(root).concat(RECORDS_CONTAINER).concat(filename);
     try {
-      var recordDocUrl = identifier ? "".concat(podRoot).concat(RECORDS_CONTAINER).concat(identifier, ".ttl") : "";
-      yield unlinkFromParentSeries(session, safeDatasetUrl, podRoot);
-      yield updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId, podRoot), safeDatasetUrl, {
+      yield unlinkFromParentSeries(session, safeDatasetUrl, root);
+      yield updateCatalogDatasets(session, getCatalogDocUrl(session.info.webId, root), safeDatasetUrl, {
         remove: true,
-        recordUrls: recordDocUrl ? [recordDocUrl, "".concat(recordDocUrl, "#desc")] : []
+        recordUrls: [recordDocUrl, "".concat(recordDocUrl, "#desc"), "".concat(recordDocUrl, "#wac")]
       });
       yield deleteCatalogDatasetDocuments({
         datasetDocUrl,
@@ -12945,12 +13343,12 @@ var deleteDatasetEntry = /*#__PURE__*/function () {
       clearCache();
     }
   });
-  return function deleteDatasetEntry(_x115, _x116, _x117) {
-    return _ref51.apply(this, arguments);
+  return function deleteDatasetEntry(_x116, _x117, _x118) {
+    return _ref52.apply(this, arguments);
   };
 }();
 var removeDataService = /*#__PURE__*/function () {
-  var _ref54 = _asyncToGenerator(function* (session, service) {
+  var _ref55 = _asyncToGenerator(function* (session, service) {
     var _session$info16;
     var root = getPodRoot$1(session === null || session === void 0 || (_session$info16 = session.info) === null || _session$info16 === void 0 ? void 0 : _session$info16.webId),
       docUrl = getDocumentUrl(service.datasetUrl);
@@ -12968,8 +13366,8 @@ var removeDataService = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function removeDataService(_x121, _x122) {
-    return _ref54.apply(this, arguments);
+  return function removeDataService(_x122, _x123) {
+    return _ref55.apply(this, arguments);
   };
 }();
 
@@ -13227,7 +13625,10 @@ function PodContainerPicker(_ref) {
   }, "No Solid Pod is available."), folderModalOpen && /*#__PURE__*/React.createElement("div", {
     className: "pod-folder-modal-backdrop",
     role: "presentation",
-    onClick: handleCloseFolderModal,
+    onMouseDown: event => {
+      // Keep keyboard focus in the folder form so Escape closes only this dialog.
+      if (event.target === event.currentTarget) event.preventDefault();
+    },
     onKeyDownCapture: event => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -13282,8 +13683,6 @@ function PodContainerPicker(_ref) {
   }, creating ? "Creating..." : "Create Folder")))));
 }
 
-var DATASET_EXTENSIONS = ["csv", "json", "geojson", "ttl", "jsonld", "rdf", "xml", "pdf", "docx", "txt"];
-var SEMANTIC_MODEL_EXTENSIONS = ["ttl"];
 var getPodRootFromWebId = webId => {
   if (!webId) return "";
   try {
@@ -13324,11 +13723,11 @@ function PodResourcePicker(_ref) {
     resourceType = "dataset",
     selectedUrl = "",
     selectedUrls = [],
+    initialFolder = "",
     onSelect,
     webId
   } = _ref;
   var effectiveWebId = webId || session.info.webId;
-  var allowedExtensions = React.useMemo(() => new Set(resourceType === "semanticModel" ? SEMANTIC_MODEL_EXTENSIONS : DATASET_EXTENSIONS), [resourceType]);
   var rootUrl = React.useMemo(() => getPodRootFromWebId(effectiveWebId), [effectiveWebId]);
   var cacheRef = React.useRef(new Map());
   var [currentUrl, setCurrentUrl] = React.useState("");
@@ -13336,7 +13735,12 @@ function PodResourcePicker(_ref) {
   var [loading, setLoading] = React.useState(false);
   var [error, setError] = React.useState("");
   var [searchQuery, setSearchQuery] = React.useState("");
-  var isSelectableResource = React.useCallback(url => allowedExtensions.has(getExtension(url)), [allowedExtensions]);
+  var isSelectableResource = React.useCallback(url => {
+    if (resourceType === "semanticModel") return isTtlResource(url);
+    // Dataset formats can be entered manually. Keep Pod control documents out of the picker.
+    var name = getResourceName(url);
+    return !name.startsWith(".") && !/\.(acl|acr|meta)$/i.test(name);
+  }, [resourceType]);
   var mapEntries = React.useCallback((containerUrl, urls) => urls.filter(url => !isCatalogResource(url)).map(url => {
     var isFolder = url.endsWith("/");
     return {
@@ -13386,8 +13790,10 @@ function PodResourcePicker(_ref) {
       setEntries([]);
       return;
     }
-    loadContainer(rootUrl, true);
-  }, [rootUrl, loadContainer]);
+    // Only open a relative container inside the current user's own Pod.
+    var folder = /^(?:[a-zA-Z0-9_-]+\/)+$/.test(initialFolder) ? initialFolder : "";
+    loadContainer(rootUrl + folder, true);
+  }, [rootUrl, initialFolder, loadContainer]);
   var crumbs = React.useMemo(() => {
     if (!rootUrl || !currentUrl) return [];
     try {
@@ -13539,6 +13945,7 @@ function PodResourcePicker(_ref) {
 }
 
 var DatasetAddModal = _ref => {
+  var _globalThis$window;
   var {
     onClose,
     fetchDatasets
@@ -13547,25 +13954,30 @@ var DatasetAddModal = _ref => {
     t,
     language
   } = useI18n();
-  var themeTagsRef = React.useRef(null);
-  var multipleThemes = multipleThemesEnabled();
+  var {
+    themeTagsRef,
+    validate,
+    bodyProps,
+    feedback
+  } = useDatasetForm();
+  // A test deployment can seed a fresh draft for one authenticated presenter.
+  var preset = (_globalThis$window = globalThis.window) === null || _globalThis$window === void 0 || (_globalThis$window = _globalThis$window._env_) === null || _globalThis$window === void 0 ? void 0 : _globalThis$window.CATALOG_DATASET_DEMO;
+  var demo = session.info.isLoggedIn && preset !== null && preset !== void 0 && preset.webId && session.info.webId === preset.webId ? preset : null;
   var [newDataset, setNewDataset] = React.useState({
-    title: '',
-    description: '',
-    issued: '',
+    title: (demo === null || demo === void 0 ? void 0 : demo.title) || '',
+    description: (demo === null || demo === void 0 ? void 0 : demo.description) || '',
+    issued: (demo === null || demo === void 0 ? void 0 : demo.issued) || '',
     modified: '',
     publisher: '',
     contact_point: '',
-    access_url_dataset: '',
     access_url_semantic_model: '',
-    file_format: '',
     distribution_access_type: 'download',
-    theme: '',
+    theme: (demo === null || demo === void 0 ? void 0 : demo.theme) || '',
     is_public: true
   });
   var [loading, setLoading] = React.useState(false);
-  var [datasetSource, setDatasetSource] = React.useState("upload");
-  var [modelSource, setModelSource] = React.useState("upload");
+  var [datasetSource, setDatasetSource] = React.useState(demo !== null && demo !== void 0 && demo.dataFolder ? "pod" : "upload");
+  var [modelSource, setModelSource] = React.useState(demo !== null && demo !== void 0 && demo.modelFolder ? "pod" : "upload");
   var [datasetUpload, setDatasetUpload] = React.useState({
     files: [],
     urls: [],
@@ -13589,9 +14001,11 @@ var DatasetAddModal = _ref => {
   var [existingDatasets, setExistingDatasets] = React.useState([]);
   var datasetUploadFiles = datasetUpload.files || [];
   var externalDatasetUrls = Array.from(new Set((externalDatasetLinks || []).map(url => url.trim()).filter(Boolean)));
-  var selectedDatasetResourceUrls = datasetSource === "pod" ? selectedDatasetUrls : datasetSource === "upload" ? datasetUploadFiles.map((file, index) => "upload:".concat(index, ":").concat(file.name, ":").concat(file.size, ":").concat(file.lastModified)) : externalDatasetUrls;
-  var isAutomaticSeries = selectedDatasetResourceUrls.length > 1;
-  var hasRequiredFields = selectedDatasetResourceUrls.length > 0;
+  var sources = datasetSource === "upload" ? datasetUploadFiles : datasetSource === "pod" ? selectedDatasetUrls : externalDatasetUrls;
+  var isAutomaticSeries = sources.length > 1;
+  var mediaTypes = useMediaTypes(sources, {
+    existingDatasets
+  });
   var requiresPublicAccess = datasetSource === "external";
   React.useEffect(() => {
     if (!requiresPublicAccess || newDataset.is_public) return;
@@ -13604,11 +14018,12 @@ var DatasetAddModal = _ref => {
       var _ref2 = _asyncToGenerator(function* () {
         if (!session.info.isLoggedIn || !session.info.webId) return;
         try {
+          var _getStringNoLocale, _getStringNoLocale2;
           var profileDataset = yield solidClient.getSolidDataset(session.info.webId, {
             fetch: session.fetch
           });
           var profile = solidClient.getThing(profileDataset, session.info.webId);
-          var name = solidClient.getStringNoLocale(profile, vocabCommonRdf.FOAF.name) || solidClient.getStringNoLocale(profile, vocabCommonRdf.VCARD.fn) || "Solid Pod User";
+          var name = ((_getStringNoLocale = solidClient.getStringNoLocale(profile, vocabCommonRdf.FOAF.name)) === null || _getStringNoLocale === void 0 ? void 0 : _getStringNoLocale.trim()) || ((_getStringNoLocale2 = solidClient.getStringNoLocale(profile, vocabCommonRdf.VCARD.fn)) === null || _getStringNoLocale2 === void 0 ? void 0 : _getStringNoLocale2.trim()) || "";
           var emailNodes = solidClient.getUrlAll(profile, vocabCommonRdf.VCARD.hasEmail);
           var email = "";
           if (emailNodes.length > 0) {
@@ -13618,13 +14033,11 @@ var DatasetAddModal = _ref => {
               email = mailto.replace("mailto:", "");
             }
           }
-          setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            publisher: name,
-            contact_point: email
-          }));
           setSolidUserName(name);
           setWebId(session.info.webId);
           setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+            publisher: name,
+            contact_point: email,
             webid: session.info.webId
           }));
           var photoRef = solidClient.getUrl(profile, vocabCommonRdf.VCARD.hasPhoto) || solidClient.getUrl(profile, vocabCommonRdf.FOAF.img);
@@ -13671,44 +14084,22 @@ var DatasetAddModal = _ref => {
     fetchSolidProfile();
     loadExistingDatasets();
   }, [session]);
-  var inferMediaType = value => {
-    if (!value) return "";
-    var lowered = value.toLowerCase();
-    if (lowered.endsWith(".csv")) return "text/csv";
-    if (lowered.endsWith(".json")) return "application/json";
-    if (lowered.endsWith(".geojson")) return "application/geo+json";
-    if (lowered.endsWith(".jsonld") || lowered.endsWith(".json-ld")) return "application/ld+json";
-    if (lowered.endsWith(".ttl")) return "text/turtle";
-    if (lowered.endsWith(".rdf") || lowered.endsWith(".xml")) return "application/rdf+xml";
-    if (lowered.endsWith(".pdf")) return "application/pdf";
-    if (lowered.endsWith(".docx")) {
-      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    }
-    if (lowered.endsWith(".txt")) return "text/plain";
-    return "application/octet-stream";
-  };
   var uniqueUrls = urls => Array.from(new Set((urls || []).filter(Boolean)));
-  var getFileNameFromUrl = url => {
-    if (!url) return "Dataset";
-    var cleanUrl = url.split(/[?#]/)[0];
-    return decodeURIComponent(cleanUrl.split("/").filter(Boolean).pop() || "Dataset");
-  };
   var getDatasetTitleFromUrl = url => {
-    var fileName = getFileNameFromUrl(url);
-    return fileName.replace(/\.[^.]+$/, "") || fileName || "Dataset";
+    var fileName = resourceName(url) || "Dataset";
+    return fileName.replace(/\.[^.]+$/, "") || fileName;
   };
   var findExistingDatasetForResource = resourceUrl => existingDatasets.find(item => item.access_url_dataset === resourceUrl);
-  var handleInputChange = e => {
+  var handleInputChange = _ref4 => {
     var {
-      name,
-      value
-    } = e.target;
-    var inferredMediaType = name === 'access_url_dataset' ? inferMediaType(value) : '';
+      target: {
+        name,
+        value
+      }
+    } = _ref4;
     setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       [name]: value
-    }, name === 'access_url_dataset' ? {
-      file_format: inferredMediaType !== "application/octet-stream" ? inferredMediaType : ""
-    } : {}));
+    }));
   };
   var handleDatasetSourceChange = next => {
     setDatasetSource(next);
@@ -13724,8 +14115,6 @@ var DatasetAddModal = _ref => {
       setExternalDatasetLinks([""]);
     }
     setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_dataset: "",
-      file_format: "",
       distribution_access_type: "download",
       is_public: next === "external" || modelSource === "external" ? true : prev.is_public
     }));
@@ -13753,7 +14142,7 @@ var DatasetAddModal = _ref => {
     return path;
   };
   var ensureContainer = /*#__PURE__*/function () {
-    var _ref4 = _asyncToGenerator(function* (containerUrl) {
+    var _ref5 = _asyncToGenerator(function* (containerUrl) {
       try {
         yield solidClient.createContainerAt(containerUrl, {
           fetch: session.fetch
@@ -13765,11 +14154,11 @@ var DatasetAddModal = _ref => {
       }
     });
     return function ensureContainer(_x) {
-      return _ref4.apply(this, arguments);
+      return _ref5.apply(this, arguments);
     };
   }();
   var ensureUploadContainer = /*#__PURE__*/function () {
-    var _ref5 = _asyncToGenerator(function* (path) {
+    var _ref6 = _asyncToGenerator(function* (path) {
       var {
         podRoot: root
       } = yield writableCatalogContext(session);
@@ -13785,11 +14174,11 @@ var DatasetAddModal = _ref => {
       return uploads;
     });
     return function ensureUploadContainer(_x2) {
-      return _ref5.apply(this, arguments);
+      return _ref6.apply(this, arguments);
     };
   }();
   var uploadFile = /*#__PURE__*/function () {
-    var _ref6 = _asyncToGenerator(function* (file, pathOverride) {
+    var _ref7 = _asyncToGenerator(function* (file, pathOverride, mediaType) {
       if (!file) return "";
       var uploads = yield ensureUploadContainer(pathOverride);
       var safeName = encodeURIComponent(file.name || "upload-".concat(Date.now()));
@@ -13797,7 +14186,7 @@ var DatasetAddModal = _ref => {
       var res = yield session.fetch(targetUrl, {
         method: "PUT",
         headers: {
-          "Content-Type": file.type || "application/octet-stream"
+          "Content-Type": mediaType || file.type || "application/octet-stream"
         },
         body: file
       });
@@ -13806,8 +14195,8 @@ var DatasetAddModal = _ref => {
       }
       return targetUrl;
     });
-    return function uploadFile(_x3, _x4) {
-      return _ref6.apply(this, arguments);
+    return function uploadFile(_x3, _x4, _x5) {
+      return _ref7.apply(this, arguments);
     };
   }();
   var handleDatasetFileSelect = event => {
@@ -13819,10 +14208,6 @@ var DatasetAddModal = _ref => {
       error: ""
     });
     setSelectedDatasetUrls([]);
-    setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_dataset: "",
-      file_format: files.length === 1 ? inferMediaType(files[0].name) : ""
-    }));
   };
   var handleModelFileSelect = event => {
     var _event$target2;
@@ -13876,97 +14261,73 @@ var DatasetAddModal = _ref => {
     });
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref7 = _asyncToGenerator(function* () {
+    var _ref8 = _asyncToGenerator(function* () {
       try {
+        var _newDataset$access_ur, _newDataset$access_ur2, _pendingDataset$acces;
+        var pendingDataset = validate(newDataset, {
+          hasSource: sources.length > 0,
+          sourceUrls: datasetSource === "upload" ? [] : sources,
+          mediaTypes,
+          modelUrl: modelSource === "upload" ? "" : (_newDataset$access_ur = newDataset.access_url_semantic_model) === null || _newDataset$access_ur === void 0 ? void 0 : _newDataset$access_ur.trim(),
+          hasModel: Boolean(modelSource === "upload" ? modelUpload.file : (_newDataset$access_ur2 = newDataset.access_url_semantic_model) === null || _newDataset$access_ur2 === void 0 ? void 0 : _newDataset$access_ur2.trim())
+        });
+        if (!pendingDataset) return;
         var issues = metadataIssues(newDataset.metadataSelection || metadataSelection({}), [], true);
         if (issues.length) {
           alert((language === 'de' ? 'Bitte Kategorien prüfen: ' : 'Please check categories: ') + issues.map(issue => metadataLabel(issue.field.label, language)).join(', '));
           return;
         }
+        if (datasetSource === "external") pendingDataset.is_public = true;
         setLoading(true);
-        var pendingDataset = _objectSpread2$2(_objectSpread2$2({}, newDataset), multipleThemes ? {
-          themeTags: themeTagsRef.current.getValues()
-        } : {});
-        var selectedUploadFiles = datasetUpload.files || [];
-        var plannedDatasetResourceUrls = datasetSource === "pod" ? uniqueUrls(selectedDatasetUrls) : datasetSource === "upload" ? selectedUploadFiles.map((file, index) => "upload:".concat(index, ":").concat(file.name, ":").concat(file.size, ":").concat(file.lastModified)) : externalDatasetUrls;
-        var plannedSaveAsSeries = plannedDatasetResourceUrls.length > 1;
-        if (plannedDatasetResourceUrls.length === 0) {
-          alert("Dataset link is required.");
-          return;
-        }
-        if (plannedSaveAsSeries && !pendingDataset.title.trim()) {
-          alert("Series title is required.");
-          return;
-        }
-        if (datasetSource === "external" && !pendingDataset.is_public) {
-          pendingDataset = _objectSpread2$2(_objectSpread2$2({}, pendingDataset), {}, {
-            is_public: true
-          });
-        }
-        if (!pendingDataset.access_url_semantic_model && !(modelSource === "upload" && modelUpload.file)) {
-          alert("A semantic model or schema is required for each dataset.");
-          return;
-        }
-        if (plannedSaveAsSeries && datasetSource !== "upload") {
-          var parents = new Set(plannedDatasetResourceUrls.map(url => new URL("./", url).href));
+        if (isAutomaticSeries && datasetSource !== "upload") {
+          var parents = new Set(sources.map(url => new URL("./", url).href));
           if (parents.size !== 1) throw new Error("A series must describe files from one Solid container. Add unrelated files separately.");
-          yield validateSeriesContainer(session, [...parents][0], plannedDatasetResourceUrls);
-          for (var resourceUrl of plannedDatasetResourceUrls) {
+          yield validateSeriesContainer(session, [...parents][0], sources);
+          for (var resourceUrl of sources) {
             var existing = findExistingDatasetForResource(resourceUrl);
             if (existing !== null && existing !== void 0 && existing.datasetUrl) yield validateSeriesMembers(session, [existing.datasetUrl]);
           }
         }
-        var uploadedDatasetUrls = [];
-        if (datasetSource === "upload" && selectedUploadFiles.length > 0) {
-          for (var file of selectedUploadFiles) {
-            uploadedDatasetUrls.push(yield uploadFile(file, datasetUploadPath));
-          }
+        var datasetResourceUrls = [];
+        for (var media of mediaTypes) {
+          var url = datasetSource === "upload" ? yield uploadFile(media.source, datasetUploadPath, media.value.trim()) : media.source;
+          datasetResourceUrls.push(url);
+        }
+        if (datasetSource === "upload") {
           setDatasetUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            urls: uploadedDatasetUrls,
+            urls: datasetResourceUrls,
             error: ""
           }));
-          if (uploadedDatasetUrls.length === 1) {
-            pendingDataset = _objectSpread2$2(_objectSpread2$2({}, pendingDataset), {}, {
-              access_url_dataset: uploadedDatasetUrls[0],
-              file_format: inferMediaType(uploadedDatasetUrls[0])
-            });
-            setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-              access_url_dataset: uploadedDatasetUrls[0],
-              file_format: inferMediaType(uploadedDatasetUrls[0])
-            }));
-          }
         }
-        var datasetResourceUrls = datasetSource === "pod" ? uniqueUrls(selectedDatasetUrls) : datasetSource === "upload" ? uploadedDatasetUrls : externalDatasetUrls;
-        var saveAsSeries = datasetResourceUrls.length > 1;
-        var semanticModelUrl = pendingDataset.access_url_semantic_model;
+        var semanticModelUrl = (_pendingDataset$acces = pendingDataset.access_url_semantic_model) === null || _pendingDataset$acces === void 0 ? void 0 : _pendingDataset$acces.trim();
         if (showSemanticModel && modelSource === "upload" && modelUpload.file && !semanticModelUrl) {
-          var url = yield uploadFile(modelUpload.file, modelUploadPath);
-          semanticModelUrl = url;
+          var _url = yield uploadFile(modelUpload.file, modelUploadPath);
+          semanticModelUrl = _url;
           setModelUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            url,
+            url: _url,
             error: ""
           }));
           setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            access_url_semantic_model: url
+            access_url_semantic_model: _url
           }));
         }
         var context = yield writableCatalogContext(session);
         yield ensureCatalogStructure(session, _objectSpread2$2(_objectSpread2$2({}, context), {}, {
           title: solidUserName ? "".concat(solidUserName, "'s Catalog") : undefined
         }));
-        if (saveAsSeries) {
+        if (isAutomaticSeries) {
           var memberDatasetUrls = [];
-          for (var _resourceUrl of datasetResourceUrls) {
+          for (var [index, _resourceUrl] of datasetResourceUrls.entries()) {
             var existingDataset = findExistingDatasetForResource(_resourceUrl);
             if (existingDataset !== null && existingDataset !== void 0 && existingDataset.datasetUrl) {
               memberDatasetUrls.push(existingDataset.datasetUrl);
               continue;
             }
             var created = yield createDataset(session, _objectSpread2$2(_objectSpread2$2(_objectSpread2$2({}, pendingDataset), context), {}, {
-              title: getDatasetTitleFromUrl(_resourceUrl),
+              title: getDatasetTitleFromUrl(_resourceUrl).trim() || pendingDataset.title,
               access_url_dataset: _resourceUrl,
               access_url_semantic_model: semanticModelUrl,
-              file_format: pendingDataset.file_format || inferMediaType(_resourceUrl),
+              file_format: mediaTypes[index].value.trim(),
               distribution_access_type: "download",
               is_public: datasetSource === "external" ? true : pendingDataset.is_public,
               webid: webId
@@ -13977,7 +14338,7 @@ var DatasetAddModal = _ref => {
             title: pendingDataset.title,
             description: pendingDataset.description,
             theme: pendingDataset.theme
-          }, multipleThemes ? {
+          }, pendingDataset.themeTags ? {
             themeTags: pendingDataset.themeTags
           } : {}), {}, {
             metadataSelection: pendingDataset.metadataSelection,
@@ -13993,7 +14354,7 @@ var DatasetAddModal = _ref => {
           yield createDataset(session, _objectSpread2$2(_objectSpread2$2(_objectSpread2$2({}, pendingDataset), context), {}, {
             access_url_dataset: _resourceUrl2,
             access_url_semantic_model: semanticModelUrl,
-            file_format: pendingDataset.file_format || inferMediaType(_resourceUrl2),
+            file_format: mediaTypes[0].value.trim(),
             webid: webId
           }));
         }
@@ -14007,41 +14368,9 @@ var DatasetAddModal = _ref => {
       }
     });
     return function handleSave() {
-      return _ref7.apply(this, arguments);
+      return _ref8.apply(this, arguments);
     };
   }();
-  var renderInputWithIcon = function renderInputWithIcon(label, name) {
-    var type = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 'text';
-    var icon = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'fa-circle';
-    var disabled = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : false;
-    return /*#__PURE__*/React.createElement("div", {
-      className: "form-group position-relative mb-3"
-    }, /*#__PURE__*/React.createElement("i", {
-      className: "fa-solid ".concat(icon, " input-icon ").concat(type === 'textarea' ? 'input-icon-textarea' : type === 'date' ? 'input-icon-date' : 'input-icon-text')
-    }), type === 'textarea' ? /*#__PURE__*/React.createElement("textarea", {
-      className: "form-control",
-      name: name,
-      value: newDataset[name] || '',
-      onChange: handleInputChange,
-      placeholder: label,
-      rows: 2,
-      disabled: disabled,
-      style: {
-        paddingLeft: '30px'
-      }
-    }) : /*#__PURE__*/React.createElement("input", {
-      className: "form-control",
-      type: type,
-      name: name,
-      value: newDataset[name] || '',
-      onChange: handleInputChange,
-      placeholder: label,
-      disabled: disabled,
-      style: {
-        paddingLeft: '30px'
-      }
-    }));
-  };
   var renderSourceToggle = (value, onChange) => /*#__PURE__*/React.createElement("div", {
     className: "source-toggle"
   }, /*#__PURE__*/React.createElement("button", {
@@ -14064,22 +14393,10 @@ var DatasetAddModal = _ref => {
       urls: [],
       error: ""
     });
-    setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_dataset: "",
-      file_format: nextFiles.length === 1 ? inferMediaType(nextFiles[0].name) : ""
-    }));
-  };
-  var syncExternalDatasetState = links => {
-    var urls = Array.from(new Set((links || []).map(url => url.trim()).filter(Boolean)));
-    setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_dataset: urls[0] || "",
-      file_format: urls.length === 1 ? inferMediaType(urls[0]) : ""
-    }));
   };
   var handleExternalDatasetLinkChange = (indexToUpdate, value) => {
     var nextLinks = externalDatasetLinks.map((link, index) => index === indexToUpdate ? value : link);
     setExternalDatasetLinks(nextLinks);
-    syncExternalDatasetState(nextLinks);
   };
   var handleAddExternalDatasetLink = () => {
     setExternalDatasetLinks(prev => [...prev, ""]);
@@ -14088,9 +14405,8 @@ var DatasetAddModal = _ref => {
     var nextLinks = externalDatasetLinks.filter((_, index) => index !== indexToRemove);
     var safeLinks = nextLinks.length > 0 ? nextLinks : [""];
     setExternalDatasetLinks(safeLinks);
-    syncExternalDatasetState(safeLinks);
   };
-  var renderUploadBox = _ref8 => {
+  var renderUploadBox = _ref9 => {
     var {
       label,
       accept,
@@ -14101,7 +14417,7 @@ var DatasetAddModal = _ref => {
       hint,
       multiple = false,
       onRemoveFile
-    } = _ref8;
+    } = _ref9;
     var selectedFiles = state.files || (state.file ? [state.file] : []);
     var uploadedUrls = state.urls || (state.url ? [state.url] : []);
     return /*#__PURE__*/React.createElement("div", {
@@ -14124,6 +14440,7 @@ var DatasetAddModal = _ref => {
     }, "Browse files"), /*#__PURE__*/React.createElement("input", {
       id: inputId,
       type: "file",
+      "aria-required": "true",
       accept: accept,
       multiple: multiple,
       onChange: onFileChange,
@@ -14150,14 +14467,14 @@ var DatasetAddModal = _ref => {
       className: "upload-hint error"
     }, state.error));
   };
-  var renderExternalUrlInput = _ref9 => {
+  var renderExternalUrlInput = _ref10 => {
     var {
       label,
       name,
       value,
       placeholder,
       hint
-    } = _ref9;
+    } = _ref10;
     return /*#__PURE__*/React.createElement("div", {
       className: "mb-3"
     }, /*#__PURE__*/React.createElement("label", {
@@ -14165,6 +14482,8 @@ var DatasetAddModal = _ref => {
     }, label), /*#__PURE__*/React.createElement("input", {
       className: "form-control",
       type: "url",
+      required: true,
+      "aria-label": t(label),
       name: name,
       value: value,
       onChange: handleInputChange,
@@ -14183,6 +14502,8 @@ var DatasetAddModal = _ref => {
   }, /*#__PURE__*/React.createElement("input", {
     className: "form-control",
     type: "url",
+    "aria-label": t("Direct dataset download URL") + " " + (index + 1),
+    "aria-required": externalDatasetLinks.length === 1,
     value: link,
     onChange: event => handleExternalDatasetLinkChange(index, event.target.value),
     placeholder: "https://..."
@@ -14224,9 +14545,9 @@ var DatasetAddModal = _ref => {
     className: "close",
     onClick: onClose,
     "aria-label": "Close"
-  }, /*#__PURE__*/React.createElement("span", null, "\xD7"))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, "\xD7"))), /*#__PURE__*/React.createElement("div", _extends({
     className: "modal-body"
-  }, /*#__PURE__*/React.createElement("div", {
+  }, bodyProps), /*#__PURE__*/React.createElement("div", {
     className: "pod-info-card mb-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pod-info-left"
@@ -14246,7 +14567,7 @@ var DatasetAddModal = _ref => {
     className: "pod-meta pod-webid"
   }, /*#__PURE__*/React.createElement("i", {
     className: "fa-solid fa-link"
-  }), /*#__PURE__*/React.createElement("span", null, webId || "No WebID"))))), /*#__PURE__*/React.createElement(CatalogMetadataFields, {
+  }), /*#__PURE__*/React.createElement("span", null, webId || "No WebID"))))), /*#__PURE__*/React.createElement(RequiredHint, null), /*#__PURE__*/React.createElement(CatalogMetadataFields, {
     value: newDataset.metadataSelection,
     disabled: loading,
     onChange: metadataSelection => setNewDataset(previous => _objectSpread2$2(_objectSpread2$2({}, previous), {}, {
@@ -14256,44 +14577,24 @@ var DatasetAddModal = _ref => {
     className: "form-section mb-4"
   }, /*#__PURE__*/React.createElement("h6", {
     className: "section-title"
-  }, isAutomaticSeries ? "Dataset Series" : "General Information"), isAutomaticSeries ? /*#__PURE__*/React.createElement(React.Fragment, null, renderInputWithIcon("Series Title", "title", "text", "fa-layer-group"), renderInputWithIcon("Series Description", "description", "textarea", "fa-align-left"), multipleThemes ? /*#__PURE__*/React.createElement(ThemeTags, {
-    ref: themeTagsRef,
-    value: newDataset.themeTags || [],
-    onChange: themeTags => setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      themeTags
-    })),
-    suggestions: existingDatasets.flatMap(datasetThemes),
-    disabled: loading
-  }) : renderInputWithIcon("Series Theme (IRI)", "theme", "text", "fa-tags"), /*#__PURE__*/React.createElement("label", {
-    htmlFor: "issued",
-    className: "form-label-compact"
-  }, "Issued Date"), renderInputWithIcon("Issued Date", "issued", "date", "fa-calendar-plus")) : /*#__PURE__*/React.createElement(React.Fragment, null, renderInputWithIcon("Title", "title", "text", "fa-heading"), renderInputWithIcon("Description", "description", "textarea", "fa-align-left"), multipleThemes ? /*#__PURE__*/React.createElement(ThemeTags, {
-    ref: themeTagsRef,
-    value: newDataset.themeTags || [],
-    onChange: themeTags => setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      themeTags
-    })),
-    suggestions: existingDatasets.flatMap(datasetThemes),
-    disabled: loading
-  }) : renderInputWithIcon("Theme", "theme", "text", "fa-tags"), !requiresPublicAccess && /*#__PURE__*/React.createElement(AccessRightsSelect, {
-    value: newDataset.is_public,
+  }, isAutomaticSeries ? "Dataset Series" : "General Information"), /*#__PURE__*/React.createElement(DatasetFields, {
+    value: newDataset,
+    setValue: setNewDataset,
+    series: isAutomaticSeries,
+    existingDatasets: existingDatasets,
+    themeTagsRef: themeTagsRef,
     disabled: loading,
-    onChange: is_public => setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      is_public
-    }))
-  }), /*#__PURE__*/React.createElement("label", {
-    htmlFor: "issued",
-    className: "form-label-compact"
-  }, "Issued Date"), renderInputWithIcon("Issued Date", "issued", "date", "fa-calendar-plus"))), /*#__PURE__*/React.createElement("div", {
+    showAccess: !isAutomaticSeries && !requiresPublicAccess
+  })), /*#__PURE__*/React.createElement("div", {
     className: "form-section"
-  }, /*#__PURE__*/React.createElement("h6", {
-    className: "section-title"
-  }, "Dataset Resource"), renderInputWithIcon("Media type (e.g. application/json)", "file_format", "text", "fa-file-code"), renderSourceToggle(datasetSource, handleDatasetSourceChange), datasetSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
+  }, /*#__PURE__*/React.createElement(RequiredHeading, {
+    name: "source",
+    label: "Data source"
+  }), renderSourceToggle(datasetSource, handleDatasetSourceChange), datasetSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
     onSelectPath: path => setDatasetUploadPath(normalizeUploadPath(path, "/")),
     webId: webId
   }), datasetSource === "upload" ? renderUploadBox({
     label: "Upload dataset files",
-    accept: ".csv,.json,.ttl,.jsonld,.rdf,.xml,.pdf,.docx,.txt",
     onFileChange: handleDatasetFileSelect,
     onDrop: handleDatasetDrop,
     state: datasetUpload,
@@ -14303,25 +14604,21 @@ var DatasetAddModal = _ref => {
   }) : datasetSource === "pod" ? /*#__PURE__*/React.createElement(PodResourcePicker, {
     multiple: true,
     resourceType: "dataset",
+    initialFolder: demo === null || demo === void 0 ? void 0 : demo.dataFolder,
     selectedUrls: selectedDatasetUrls,
     webId: webId,
-    onSelect: fileUrls => {
-      var nextUrls = uniqueUrls(fileUrls);
-      setSelectedDatasetUrls(nextUrls);
-      setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-        access_url_dataset: nextUrls[0] || "",
-        file_format: nextUrls.length === 1 ? inferMediaType(nextUrls[0]) : ""
-      }));
-    }
-  }) : renderExternalDatasetLinks()), /*#__PURE__*/React.createElement("div", {
+    onSelect: fileUrls => setSelectedDatasetUrls(uniqueUrls(fileUrls))
+  }) : renderExternalDatasetLinks(), /*#__PURE__*/React.createElement(MediaTypeFields, {
+    mediaTypes: mediaTypes,
+    disabled: loading
+  })), /*#__PURE__*/React.createElement("div", {
     className: "form-section"
   }, /*#__PURE__*/React.createElement("div", {
     className: "section-header"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h6", {
-    className: "section-title"
-  }, "Semantic model or schema"), /*#__PURE__*/React.createElement("div", {
-    className: "text-muted"
-  }, "Required for each distribution")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(RequiredHeading, {
+    name: "model",
+    label: "Semantic model or schema"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "d-flex gap-2 semantic-model-actions"
   }, /*#__PURE__*/React.createElement("a", {
     href: "http://plasma.uni-wuppertal.de/modelings",
@@ -14344,6 +14641,7 @@ var DatasetAddModal = _ref => {
   }) : modelSource === "pod" ? /*#__PURE__*/React.createElement(PodResourcePicker, {
     label: "Select Semantic Model",
     resourceType: "semanticModel",
+    initialFolder: demo === null || demo === void 0 ? void 0 : demo.modelFolder,
     selectedUrl: newDataset.access_url_semantic_model,
     webId: webId,
     onSelect: fileUrl => setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
@@ -14356,11 +14654,10 @@ var DatasetAddModal = _ref => {
     placeholder: "https://example.org/model.ttl"
   })))), /*#__PURE__*/React.createElement("div", {
     className: "modal-footer"
-  }, /*#__PURE__*/React.createElement("button", {
+  }, feedback, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-success",
     onClick: handleSave,
-    disabled: loading || !hasRequiredFields || isAutomaticSeries && !newDataset.title.trim(),
-    title: !hasRequiredFields ? "Dataset link is required" : isAutomaticSeries && !newDataset.title.trim() ? "Series title is required" : ""
+    disabled: loading
   }, loading ? /*#__PURE__*/React.createElement("i", {
     className: "fa-solid fa-spinner fa-spin mr-2"
   }) : /*#__PURE__*/React.createElement("i", {
@@ -15016,7 +15313,7 @@ function _readAccessRequestState() {
     var legacyPending = false;
     try {
       legacyPending = Boolean(key && (storage === null || storage === void 0 ? void 0 : storage.getItem(key)));
-    } catch (_unused) {/* Storage is optional. */}
+    } catch (_unused2) {/* Storage is optional. */}
     var controller = new AbortController();
     var timer = setTimeout(() => controller.abort(), 20000);
     var fetch = freshFetch((url, init) => session.fetch(url, _objectSpread2$2(_objectSpread2$2({}, init), {}, {
@@ -15062,7 +15359,7 @@ function _readAccessRequestState() {
                 fetch
               });
               for (var thing of solidClient.getThingAll(doc)) if (solidClient.getUrlAll(thing, TYPE).includes(NS + type)) target.push(fields(thing, url));
-            } catch (_unused3) {
+            } catch (_unused4) {
               complete = false;
             }
           }
@@ -15082,10 +15379,10 @@ function _readAccessRequestState() {
       if (terminal.has(result.status)) {
         try {
           if (key) storage === null || storage === void 0 || storage.removeItem(key);
-        } catch (_unused2) {/* Optional legacy cache. */}
+        } catch (_unused3) {/* Optional legacy cache. */}
       }
       return result;
-    } catch (_unused4) {
+    } catch (_unused5) {
       return {
         status: 'unknown'
       };
@@ -15105,7 +15402,8 @@ var buildThing = (url, type, literals, urls) => {
 };
 function postDocument(_x9, _x10, _x11, _x12) {
   return _postDocument.apply(this, arguments);
-}
+} // Older managers grant broad access for AccessRequest. Use a distinct type
+// for single-file grants, so old clients cannot approve them accidentally.
 function _postDocument() {
   _postDocument = _asyncToGenerator(function* (inbox, document, slug, fetch) {
     var response = yield fetch(inbox, {
@@ -15125,35 +15423,50 @@ function _postDocument() {
   });
   return _postDocument.apply(this, arguments);
 }
+function isElementDistribution(value) {
+  try {
+    return /\/(?:restricted\/element-iot\/|public\/(?:element-iot\/|sensor_|fetch-data-bicycle\/bicycle_))/i.test(decodeURIComponent(new URL(value).pathname));
+  } catch (_unused) {
+    return false;
+  }
+}
 function sendAccessRequest(_x13) {
   return _sendAccessRequest.apply(this, arguments);
 }
 function _sendAccessRequest() {
-  _sendAccessRequest = _asyncToGenerator(function* (_ref3) {
+  _sendAccessRequest = _asyncToGenerator(function* (_ref4) {
     var {
       session,
       dataset,
       userName = '',
       userEmail = '',
-      message
-    } = _ref3;
+      message,
+      readOnly = false
+    } = _ref4;
     if (!session.info.isLoggedIn || !session.info.webId) throw new Error('Please sign in with Solid to request access.');
     if (!(message !== null && message !== void 0 && message.trim())) throw new Error('Please provide a reason for your request.');
     var webId = session.info.webId,
       fetch = freshFetch(session.fetch);
     var owner = httpUrl(dataset.webid);
+    var singleFile = readOnly || isElementDistribution(dataset.access_url_dataset);
+    if (singleFile && (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset || dataset.is_public || owner === webId || dataset.distribution_access_type === 'access')) {
+      throw new Error('A restricted catalog distribution owned by another WebID is required.');
+    }
     var [receiptContainer, ownerInbox] = yield Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
     yield ensureReceiptContainer(receiptContainer, webId, fetch);
     var requestId = globalThis.crypto.randomUUID(),
       createdAt = new Date().toISOString();
-    var urls = {
+    var urls = _objectSpread2$2({
       requesterWebId: webId,
       ownerWebId: owner,
       catalogDatasetUrl: dataset.datasetUrl,
       catalogUrl: dataset.catalogUrl,
-      datasetAccessUrl: dataset.access_url_dataset,
+      datasetAccessUrl: dataset.access_url_dataset
+    }, singleFile ? {
+      requestedMode: 'http://www.w3.org/ns/auth/acl#Read'
+    } : {
       datasetSemanticModelUrl: dataset.access_url_semantic_model
-    };
+    });
     var literals = {
       requestId,
       createdAt,
@@ -15170,7 +15483,7 @@ function _sendAccessRequest() {
     var receiptUrl = yield postDocument(receiptContainer, solidClient.setThing(solidClient.createSolidDataset(), receiptThing), 'catalog-request-' + requestId, fetch);
     if (!receiptUrl) throw new Error('The outgoing request could not be saved. No request was sent to the owner.');
     var persist = /*#__PURE__*/function () {
-      var _ref5 = _asyncToGenerator(function* (status) {
+      var _ref6 = _asyncToGenerator(function* (status) {
         var requestResourceUrl = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : '';
         var doc = yield solidClient.getSolidDataset(receiptUrl, {
           fetch
@@ -15184,19 +15497,19 @@ function _sendAccessRequest() {
         });
       });
       return function persist(_x14) {
-        return _ref5.apply(this, arguments);
+        return _ref6.apply(this, arguments);
       };
     }();
     var requestResourceUrl;
     try {
-      var request = buildThing(ownerInbox + '#request', 'AccessRequest', _objectSpread2$2(_objectSpread2$2({}, literals), {}, {
+      var request = buildThing(ownerInbox + '#request', singleFile ? 'DatasetReadRequest' : 'AccessRequest', _objectSpread2$2(_objectSpread2$2({}, literals), {}, {
         status: 'pending'
       }), urls);
       requestResourceUrl = yield postDocument(ownerInbox, solidClient.setThing(solidClient.createSolidDataset(), request), 'access-request-' + requestId, fetch);
     } catch (error) {
       try {
         yield persist(error.rejected ? 'failed' : 'unknown');
-      } catch (_unused5) {/* Sending remains explicitly unconfirmed. */}
+      } catch (_unused6) {/* Sending remains explicitly unconfirmed. */}
       throw error;
     }
     try {
@@ -15205,7 +15518,7 @@ function _sendAccessRequest() {
         status: 'pending',
         requestId
       };
-    } catch (_unused6) {
+    } catch (_unused7) {
       return {
         status: 'unknown',
         requestId
@@ -15233,6 +15546,24 @@ var formats = {
   yml: ["YAML", "application/yaml"]
 };
 var rdfTypes = new Set(["text/turtle", "application/x-turtle", "text/n3", "application/n-triples", "application/n-quads", "application/trig"]);
+
+// A dataset can have a semantic model in addition to the distribution schema.
+// Older readers returned a merged list. Exclude all known distribution models.
+function additionalDatasetModels(dataset) {
+  var primary = dataset === null || dataset === void 0 ? void 0 : dataset.access_url_semantic_model;
+  var distributions = Array.isArray(dataset === null || dataset === void 0 ? void 0 : dataset.distributions) ? dataset.distributions : [];
+  var schemas = new Set(distributions.flatMap(item => (item === null || item === void 0 ? void 0 : item.conformsTo) || []));
+  var models = Array.isArray(dataset === null || dataset === void 0 ? void 0 : dataset.datasetSemanticModels) ? dataset.datasetSemanticModels : (Array.isArray(dataset === null || dataset === void 0 ? void 0 : dataset.semanticModels) ? dataset.semanticModels : []).filter(url => !schemas.has(url));
+  return [...new Set(models)].filter(url => {
+    if (typeof url !== "string" || url === primary) return false;
+    try {
+      var parsed = new URL(url);
+      return ["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
+    } catch (_unused) {
+      return false;
+    }
+  });
+}
 function describeModelReference(url) {
   var _formats$extension, _Object$values$find;
   var {
@@ -15243,7 +15574,7 @@ function describeModelReference(url) {
   try {
     var _URL$pathname$split$p;
     extension = ((_URL$pathname$split$p = new URL(url).pathname.split("/").pop().split(".").slice(1).pop()) === null || _URL$pathname$split$p === void 0 ? void 0 : _URL$pathname$split$p.toLowerCase()) || "";
-  } catch (_unused) {/* Unknown reference. */}
+  } catch (_unused2) {/* Unknown reference. */}
   var mime = contentType.split(";")[0].trim().toLowerCase();
   if (!mime || ["text/plain", "application/octet-stream"].includes(mime)) mime = ((_formats$extension = formats[extension]) === null || _formats$extension === void 0 ? void 0 : _formats$extension[1]) || "";
   var format = ((_Object$values$find = Object.values(formats).find(entry => entry[1] === mime)) === null || _Object$values$find === void 0 ? void 0 : _Object$values$find[0]) || mime || "Not specified";
@@ -15278,7 +15609,7 @@ function describeModelReference(url) {
         mime = "application/ld+json";
         content = "Content: RDF model";
       }
-    } catch (_unused2) {/* A non-JSON reference retains its advertised format. */}
+    } catch (_unused3) {/* A non-JSON reference retains its advertised format. */}
   }
   return {
     content,
@@ -15302,7 +15633,7 @@ function parseReferenceTriples(text, url, mime) {
       object: q.object.value,
       fullPredicate: q.predicate.value
     }));
-  } catch (_unused3) {
+  } catch (_unused4) {
     return [];
   }
 }
@@ -15525,7 +15856,9 @@ var RequestDatasetModal = _ref => {
     className: "mb-3"
   }, "Your request will be delivered to the owner's Solid inbox and handled in the Solid Dataspace Manager."), /*#__PURE__*/React.createElement("p", {
     className: "mb-3"
-  }, "To submit a request, please include a short background explaining why you need this dataset."), /*#__PURE__*/React.createElement("textarea", {
+  }, "To submit a request, please include a short background explaining why you need this dataset."), isElementDistribution(dataset.access_url_dataset) && /*#__PURE__*/React.createElement("p", {
+    className: "mb-3"
+  }, t("Approval gives your WebID read access to this dataset only.")), /*#__PURE__*/React.createElement("textarea", {
     autoFocus: true,
     "aria-label": t("Required message..."),
     className: "form-control request-message",
@@ -16034,6 +16367,157 @@ var getSolidProfileEmail = (profileDataset, profile) => {
   return "";
 };
 
+var MAX_FIELD_MODEL_BYTES = 256 * 1024;
+var SOURCE_MODEL = "https://w3id.org/solid-dataspace/integration#SourceModel";
+var FIELD = "https://w3id.org/solid-dataspace/integration#field";
+var RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+
+// The anonymous download path is only for the public field models published
+// next to their records on our Solid server. Other catalog links remain links.
+function fieldModelFileName(dataset, url) {
+  var record = /^https:\/\/solid-community-server\.tmdt\.info\/([a-z0-9-]+)\/catalog\/ds\/[a-z0-9-]+\.ttl#it$/.exec(dataset === null || dataset === void 0 ? void 0 : dataset.datasetUrl);
+  if (!record || !additionalDatasetModels(dataset).includes(url)) return "";
+  var root = "https://solid-community-server.tmdt.info/" + record[1] + "/public/semantic/v1/";
+  if (!url.startsWith(root)) return "";
+  var name = url.slice(root.length);
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*\.ttl$/.test(name) && name.length <= 160 ? name : "";
+}
+function readTurtle(_x, _x2) {
+  return _readTurtle.apply(this, arguments);
+}
+function _readTurtle() {
+  _readTurtle = _asyncToGenerator(function* (response, url) {
+    var _response$headers$get;
+    var mime = (_response$headers$get = response.headers.get("content-type")) === null || _response$headers$get === void 0 ? void 0 : _response$headers$get.split(";")[0].trim().toLowerCase();
+    if (response.status !== 200 || response.redirected || response.url !== url || mime !== "text/turtle" || Number(response.headers.get("content-length")) > MAX_FIELD_MODEL_BYTES) {
+      var _response$body;
+      yield (_response$body = response.body) === null || _response$body === void 0 ? void 0 : _response$body.cancel();
+      throw new Error("Unexpected field model response");
+    }
+    var reader = response.body.getReader();
+    var bytes = new Uint8Array(MAX_FIELD_MODEL_BYTES);
+    var length = 0;
+    try {
+      for (;;) {
+        var {
+          done,
+          value
+        } = yield reader.read();
+        if (done) break;
+        if (length + value.byteLength > MAX_FIELD_MODEL_BYTES) {
+          yield reader.cancel();
+          throw new Error("Field model too large");
+        }
+        bytes.set(value, length);
+        length += value.byteLength;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    var data = bytes.subarray(0, length);
+    var text = new TextDecoder("utf-8", {
+      fatal: true
+    }).decode(data);
+    var quads = new n3.Parser({
+      baseIRI: url,
+      format: "text/turtle"
+    }).parse(text);
+    var describes = (predicate, matches) => quads.some(q => q.subject.termType === "NamedNode" && q.subject.value === url && q.predicate.value === predicate && q.object.termType === "NamedNode" && matches(q.object.value));
+    if (!describes(RDF_TYPE, type => type === SOURCE_MODEL) || !describes(FIELD, field => field.startsWith(url + "#"))) {
+      throw new Error("Expected a field model for the requested resource");
+    }
+    return new Blob([data], {
+      type: "text/turtle"
+    });
+  });
+  return _readTurtle.apply(this, arguments);
+}
+function downloadFieldModel(_x3, _x4, _x5, _x6) {
+  return _downloadFieldModel.apply(this, arguments);
+}
+function _downloadFieldModel() {
+  _downloadFieldModel = _asyncToGenerator(function* (dataset, url, signal, browser) {
+    var name = fieldModelFileName(dataset, url);
+    if (!name || signal.aborted) return false;
+    var response = yield anonymousCatalogFetch(url, {
+      headers: {
+        Accept: "text/turtle"
+      },
+      redirect: "error",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      signal
+    });
+    var blob = yield readTurtle(response, url);
+    if (signal.aborted) return false;
+    triggerBrowserDownload(blob, name, browser);
+    return true;
+  });
+  return _downloadFieldModel.apply(this, arguments);
+}
+
+function DatasetModelLink(_ref) {
+  var {
+    dataset,
+    url,
+    actionLabel
+  } = _ref;
+  var {
+    t
+  } = useI18n();
+  var [status, setStatus] = React.useState("idle");
+  var pending = React.useRef(null);
+  React.useEffect(() => () => {
+    var _pending$current;
+    return (_pending$current = pending.current) === null || _pending$current === void 0 ? void 0 : _pending$current.abort();
+  }, [url]);
+  var name = fieldModelFileName(dataset, url);
+  var common = {
+    href: url,
+    className: actionLabel ? "detail-download-button" : undefined,
+    translate: actionLabel ? undefined : "no"
+  };
+  if (!name) {
+    return /*#__PURE__*/React.createElement("a", _extends({}, common, {
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": actionLabel ? t("Open") + " " + actionLabel : undefined
+    }), actionLabel ? "Open" : url);
+  }
+  var download = /*#__PURE__*/function () {
+    var _ref2 = _asyncToGenerator(function* (event) {
+      event.preventDefault();
+      if (pending.current) return;
+      var controller = new AbortController();
+      pending.current = controller;
+      setStatus("loading");
+      var timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        var saved = yield downloadFieldModel(dataset, url, controller.signal);
+        setStatus(saved ? "idle" : "failed");
+      } catch (_unused) {
+        setStatus("failed");
+      } finally {
+        clearTimeout(timer);
+        pending.current = null;
+      }
+    });
+    return function download(_x) {
+      return _ref2.apply(this, arguments);
+    };
+  }();
+  var action = status === "failed" ? "Retry download" : "Download";
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("a", _extends({}, common, {
+    download: name,
+    onClick: download,
+    "aria-label": t(action) + " " + name,
+    "aria-busy": status === "loading"
+  }), actionLabel ? t(action) : url), status === "failed" && /*#__PURE__*/React.createElement("span", {
+    role: "alert",
+    className: "detail-file-meta"
+  }, t("The download could not be confirmed. Please try again.")));
+}
+
 var formatDate = dateString => {
   if (!dateString) return "N/A";
   var date = new Date(dateString);
@@ -16347,6 +16831,7 @@ var DatasetDetailModal = _ref => {
   }, [dataset]);
   if (!dataset) return null;
   var hasSemanticModel = Boolean(dataset.access_url_semantic_model);
+  var datasetModels = isSeries ? [] : additionalDatasetModels(dataset);
   var datasetLinkType = dataset.distribution_access_type === "access" ? "access" : "download";
   var datasetFileName = getResourceLabel(dataset.access_url_dataset, {
     fallback: "Dataset resource"
@@ -16444,6 +16929,18 @@ var DatasetDetailModal = _ref => {
           triggerModelAction();
         }
       }, dataset.access_url_semantic_model)
+    });
+  }
+  if (datasetModels.length) {
+    detailRows.push({
+      predicate: "dct:conformsTo",
+      scope: "Dataset semantic model",
+      value: datasetModels.map(url => /*#__PURE__*/React.createElement("div", {
+        key: url
+      }, /*#__PURE__*/React.createElement(DatasetModelLink, {
+        dataset: dataset,
+        url: url
+      })))
     });
   }
   if (isSeries) {
@@ -16644,7 +17141,33 @@ var DatasetDetailModal = _ref => {
     className: "detail-download-button",
     onClick: triggerDatasetAction,
     disabled: !fileUrl || !canAccessDataset && !canRetryDownload(fileUrl, dataAccessState)
-  }, canRetryDownload(fileUrl, dataAccessState) ? "Retry download" : datasetActionIsDownload ? "Download" : "Open")), hasSemanticModel && /*#__PURE__*/React.createElement("div", {
+  }, canRetryDownload(fileUrl, dataAccessState) ? "Retry download" : datasetActionIsDownload ? "Download" : "Open")), datasetModels.map(url => {
+    var reference = describeModelReference(url);
+    var name = getResourceLabel(url);
+    return /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-row",
+      key: url
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-icon semantic"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "detail-file-icon-code"
+    }, reference.code)), /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-main"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-title",
+      translate: "no"
+    }, name), /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-meta"
+    }, "Dataset semantic model"), /*#__PURE__*/React.createElement("div", {
+      className: "detail-file-meta"
+    }, /*#__PURE__*/React.createElement("span", null, "Format:"), " ", /*#__PURE__*/React.createElement("span", {
+      translate: reference.format === "Not specified" ? undefined : "no"
+    }, reference.format))), /*#__PURE__*/React.createElement(DatasetModelLink, {
+      dataset: dataset,
+      url: url,
+      actionLabel: name
+    }));
+  }), hasSemanticModel && /*#__PURE__*/React.createElement("div", {
     className: "detail-file-row ".concat(!canAccessModel ? "is-restricted" : "")
   }, /*#__PURE__*/React.createElement("div", {
     className: "detail-file-icon semantic"
@@ -16684,10 +17207,10 @@ var DatasetDetailModal = _ref => {
   }, /*#__PURE__*/React.createElement("table", {
     className: "detail-metadata-table"
   }, /*#__PURE__*/React.createElement("tbody", null, detailRows.map(row => /*#__PURE__*/React.createElement("tr", {
-    key: row.predicate
+    key: row.scope || row.predicate
   }, /*#__PURE__*/React.createElement("th", {
     scope: "row"
-  }, presentation === "inline" ? metadataLabels[row.predicate] || row.predicate : row.predicate), /*#__PURE__*/React.createElement("td", {
+  }, row.scope || (presentation === "inline" ? metadataLabels[row.predicate] || row.predicate : row.predicate)), /*#__PURE__*/React.createElement("td", {
     translate: row.isUiCopy ? undefined : "no"
   }, renderDetailValue(row.value))))))), isSeries && /*#__PURE__*/React.createElement("section", {
     className: "dataset-detail-section dataset-detail-card"
@@ -16958,7 +17481,9 @@ function SemanticSearch(_ref) {
       setError('');
       setRefresh(v => v + 1);
     }
-  }, t('Retry'))), (status === null || status === void 0 ? void 0 : status.errorCount) > 0 && /*#__PURE__*/React.createElement("details", {
+  }, t('Retry'))), ready && (status.restrictedCount > 0 || status.excludedAclCount > 0 || status.nonRdfModelCount > 0) && /*#__PURE__*/React.createElement("details", {
+    className: "semantic-search-scope"
+  }, /*#__PURE__*/React.createElement("summary", null, t('What the public index excludes')), /*#__PURE__*/React.createElement("ul", null, status.restrictedCount > 0 && /*#__PURE__*/React.createElement("li", null, t('Access-protected documents'), " (", status.restrictedCount, ")"), status.excludedAclCount > 0 && /*#__PURE__*/React.createElement("li", null, t('Access control documents'), " (", status.excludedAclCount, ")"), status.nonRdfModelCount > 0 && /*#__PURE__*/React.createElement("li", null, t('Linked models in other formats'), " (", status.nonRdfModelCount, ")"))), (status === null || status === void 0 ? void 0 : status.errorCount) > 0 && /*#__PURE__*/React.createElement("details", {
     className: "semantic-search-errors"
   }, /*#__PURE__*/React.createElement("summary", null, status.errorCount, " ", t('sources could not be indexed')), /*#__PURE__*/React.createElement("ul", null, (_status$errors = status.errors) === null || _status$errors === void 0 ? void 0 : _status$errors.map((entry, index) => /*#__PURE__*/React.createElement("li", {
     key: index
@@ -17138,7 +17663,7 @@ var DatasetDeleteModal = _ref => {
 };
 
 var DatasetEditModal = _ref => {
-  var _ref10, _editedDataset$themeT, _seriesData$themeTags;
+  var _editedDataset$access, _ref10;
   var {
     dataset,
     onClose,
@@ -17148,8 +17673,12 @@ var DatasetEditModal = _ref => {
     t,
     language
   } = useI18n();
-  var themeTagsRef = React.useRef(null);
-  var multipleThemes = multipleThemesEnabled();
+  var {
+    themeTagsRef,
+    validate,
+    bodyProps,
+    feedback
+  } = useDatasetForm();
   // Shared Solid session instance
 
   var [editedDataset, setEditedDataset] = React.useState(null);
@@ -17182,9 +17711,12 @@ var DatasetEditModal = _ref => {
     publisher: "",
     contact_point: ""
   });
-  var hasRequiredFields = Boolean((editedDataset === null || editedDataset === void 0 ? void 0 : editedDataset.access_url_dataset) || datasetSource === "upload" && datasetUpload.file);
   var requiresPublicAccess = datasetSource === "external";
   var isSeries = (dataset === null || dataset === void 0 ? void 0 : dataset.datasetType) === "series";
+  var source = datasetSource === "upload" ? datasetUpload.file : editedDataset === null || editedDataset === void 0 || (_editedDataset$access = editedDataset.access_url_dataset) === null || _editedDataset$access === void 0 ? void 0 : _editedDataset$access.trim();
+  var mediaTypes = useMediaTypes(!isSeries && source ? [source] : [], {
+    dataset
+  });
   React.useEffect(() => {
     if (!requiresPublicAccess || !editedDataset || editedDataset.is_public) return;
     setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
@@ -17199,6 +17731,7 @@ var DatasetEditModal = _ref => {
       return base.endsWith("/") ? base : "".concat(base, "/");
     })() : "";
     setEditedDataset(_objectSpread2$2(_objectSpread2$2({}, dataset), {}, {
+      publisher: dataset.publisher || dataset.publisher_url || undefined,
       issued: ((_dataset$issued = dataset.issued) === null || _dataset$issued === void 0 ? void 0 : _dataset$issued.split('T')[0]) || '',
       modified: ((_dataset$modified = dataset.modified) === null || _dataset$modified === void 0 ? void 0 : _dataset$modified.split('T')[0]) || '',
       distribution_access_type: dataset.distribution_access_type || "download"
@@ -17212,7 +17745,9 @@ var DatasetEditModal = _ref => {
         description: dataset.description || "",
         theme: dataset.theme || "",
         issued: ((_dataset$issued2 = dataset.issued) === null || _dataset$issued2 === void 0 ? void 0 : _dataset$issued2.split('T')[0]) || '',
-        publisher: dataset.publisher || "",
+        publisher: dataset.publisher || dataset.publisher_url || undefined,
+        publisher_url: dataset.publisher_url,
+        themes: dataset.themes,
         contact_point: dataset.contact_point || ""
       });
       setSeriesMembers((dataset.seriesMembers || []).filter(Boolean).map(url => ({
@@ -17229,11 +17764,12 @@ var DatasetEditModal = _ref => {
       var _ref2 = _asyncToGenerator(function* () {
         if (!session.info.isLoggedIn || !session.info.webId) return;
         try {
+          var _getStringNoLocale, _getStringNoLocale2;
           var profileDataset = yield solidClient.getSolidDataset(session.info.webId, {
             fetch: session.fetch
           });
           var profile = solidClient.getThing(profileDataset, session.info.webId);
-          var name = solidClient.getStringNoLocale(profile, vocabCommonRdf.FOAF.name) || solidClient.getStringNoLocale(profile, vocabCommonRdf.VCARD.fn) || 'Solid Pod User';
+          var name = ((_getStringNoLocale = solidClient.getStringNoLocale(profile, vocabCommonRdf.FOAF.name)) === null || _getStringNoLocale === void 0 ? void 0 : _getStringNoLocale.trim()) || ((_getStringNoLocale2 = solidClient.getStringNoLocale(profile, vocabCommonRdf.VCARD.fn)) === null || _getStringNoLocale2 === void 0 ? void 0 : _getStringNoLocale2.trim()) || "";
           var emailNode = solidClient.getUrlAll(profile, vocabCommonRdf.VCARD.hasEmail)[0];
           var email = '';
           if (emailNode) {
@@ -17243,15 +17779,21 @@ var DatasetEditModal = _ref => {
           }
           setSolidUserName(name);
           setWebId(session.info.webId);
-          setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            publisher: name,
-            contact_point: email,
-            webid: session.info.webId
-          }));
-          setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-            publisher: name,
-            contact_point: email
-          }));
+          setEditedDataset(prev => {
+            var _prev$publisher;
+            return _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+              publisher: (_prev$publisher = prev.publisher) !== null && _prev$publisher !== void 0 ? _prev$publisher : name,
+              contact_point: prev.contact_point || email,
+              webid: session.info.webId
+            });
+          });
+          setSeriesData(prev => {
+            var _prev$publisher2;
+            return _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
+              publisher: (_prev$publisher2 = prev.publisher) !== null && _prev$publisher2 !== void 0 ? _prev$publisher2 : name,
+              contact_point: prev.contact_point || email
+            });
+          });
           var photoRef = solidClient.getUrl(profile, vocabCommonRdf.VCARD.hasPhoto) || solidClient.getUrl(profile, vocabCommonRdf.FOAF.img);
           var photoUrl = "";
           if (photoRef) {
@@ -17332,7 +17874,7 @@ var DatasetEditModal = _ref => {
     };
   }();
   var uploadFile = /*#__PURE__*/function () {
-    var _ref5 = _asyncToGenerator(function* (file, pathOverride) {
+    var _ref5 = _asyncToGenerator(function* (file, pathOverride, mediaType) {
       if (!file) return "";
       var uploads = yield ensureUploadContainer(pathOverride);
       var safeName = encodeURIComponent(file.name || "upload-".concat(Date.now()));
@@ -17340,7 +17882,7 @@ var DatasetEditModal = _ref => {
       var res = yield session.fetch(targetUrl, {
         method: "PUT",
         headers: {
-          "Content-Type": file.type || "application/octet-stream"
+          "Content-Type": mediaType || file.type || "application/octet-stream"
         },
         body: file
       });
@@ -17349,7 +17891,7 @@ var DatasetEditModal = _ref => {
       }
       return targetUrl;
     });
-    return function uploadFile(_x3, _x4) {
+    return function uploadFile(_x3, _x4, _x5) {
       return _ref5.apply(this, arguments);
     };
   }();
@@ -17361,10 +17903,6 @@ var DatasetEditModal = _ref => {
       url: "",
       error: ""
     });
-    if (!file) return;
-    setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      file_format: inferMediaType(file.name)
-    }));
   };
   var handleModelFileSelect = event => {
     var _event$target2;
@@ -17414,33 +17952,16 @@ var DatasetEditModal = _ref => {
       }
     });
   };
-  var inferMediaType = value => {
-    if (!value) return "";
-    var lowered = value.toLowerCase();
-    if (lowered.endsWith(".csv")) return "text/csv";
-    if (lowered.endsWith(".json")) return "application/json";
-    if (lowered.endsWith(".geojson")) return "application/geo+json";
-    if (lowered.endsWith(".jsonld") || lowered.endsWith(".json-ld")) return "application/ld+json";
-    if (lowered.endsWith(".ttl")) return "text/turtle";
-    if (lowered.endsWith(".rdf") || lowered.endsWith(".xml")) return "application/rdf+xml";
-    if (lowered.endsWith(".pdf")) return "application/pdf";
-    if (lowered.endsWith(".docx")) {
-      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    }
-    if (lowered.endsWith(".txt")) return "text/plain";
-    return "application/octet-stream";
-  };
-  var handleInputChange = e => {
+  var handleInputChange = _ref6 => {
     var {
-      name,
-      value
-    } = e.target;
-    var inferredMediaType = name === 'access_url_dataset' ? inferMediaType(value) : '';
+      target: {
+        name,
+        value
+      }
+    } = _ref6;
     setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       [name]: value
-    }, name === 'access_url_dataset' ? {
-      file_format: inferredMediaType !== "application/octet-stream" ? inferredMediaType : ""
-    } : {}));
+    }));
   };
   var handleDatasetSourceChange = next => {
     setDatasetSource(next);
@@ -17453,7 +17974,6 @@ var DatasetEditModal = _ref => {
     }
     setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       access_url_dataset: "",
-      file_format: "",
       distribution_access_type: "download",
       is_public: next === "external" || modelSource === "external" ? true : prev.is_public
     }));
@@ -17473,10 +17993,21 @@ var DatasetEditModal = _ref => {
     }));
   };
   var handleSave = /*#__PURE__*/function () {
-    var _ref6 = _asyncToGenerator(function* () {
+    var _ref7 = _asyncToGenerator(function* () {
       try {
-        var _ref7;
-        var selection = ((_ref7 = isSeries ? seriesData : editedDataset) === null || _ref7 === void 0 ? void 0 : _ref7.metadataSelection) || metadataSelection(dataset);
+        var _data$access_url_data, _data$access_url_sema, _data$access_url_sema2;
+        var data = isSeries ? seriesData : editedDataset;
+        var pending = validate(data, isSeries ? {
+          hasMembers: seriesMembers.some(member => member.kind === "existing" && member.datasetUrl)
+        } : {
+          sourceUrls: datasetSource === "upload" ? [] : [(_data$access_url_data = data.access_url_dataset) === null || _data$access_url_data === void 0 ? void 0 : _data$access_url_data.trim()],
+          modelUrl: modelSource === "upload" ? "" : (_data$access_url_sema = data.access_url_semantic_model) === null || _data$access_url_sema === void 0 ? void 0 : _data$access_url_sema.trim(),
+          hasSource: Boolean(source),
+          mediaTypes,
+          hasModel: Boolean(modelSource === "upload" ? modelUpload.file : (_data$access_url_sema2 = data.access_url_semantic_model) === null || _data$access_url_sema2 === void 0 ? void 0 : _data$access_url_sema2.trim())
+        });
+        if (!pending) return;
+        var selection = data.metadataSelection || metadataSelection(dataset);
         var issues = metadataIssues(selection, allDatasetThemes(dataset), false);
         if (issues.length) {
           alert((language === 'de' ? 'Bitte Kategorien prüfen: ' : 'Please check categories: ') + issues.map(issue => metadataLabel(issue.field.label, language)).join(', '));
@@ -17484,18 +18015,8 @@ var DatasetEditModal = _ref => {
         }
         setLoading(true);
         if (isSeries) {
-          if (!seriesData.title.trim()) {
-            alert("Series title is required.");
-            return;
-          }
-          if (seriesMembers.length === 0) {
-            alert("Please add at least one series member.");
-            return;
-          }
           var memberUrls = seriesMembers.filter(member => member.kind === "existing" && member.datasetUrl).map(member => member.datasetUrl);
-          yield updateDatasetSeries(session, _objectSpread2$2(_objectSpread2$2(_objectSpread2$2({}, seriesData), multipleThemes ? {
-            themeTags: themeTagsRef.current.getValues()
-          } : {}), {}, {
+          yield updateDatasetSeries(session, _objectSpread2$2(_objectSpread2$2({}, pending), {}, {
             container_url: dataset.access_url_dataset,
             identifier: dataset.identifier,
             datasetUrl: dataset.datasetUrl,
@@ -17504,42 +18025,25 @@ var DatasetEditModal = _ref => {
             webid: webId
           }));
         } else {
-          var datasetToSave = _objectSpread2$2(_objectSpread2$2({}, editedDataset), multipleThemes ? {
-            themeTags: themeTagsRef.current.getValues()
-          } : {});
-          if (!datasetToSave.access_url_dataset && !(datasetSource === "upload" && datasetUpload.file)) {
-            alert("Dataset link is required.");
-            return;
-          }
-          if (datasetSource === "external" && !datasetToSave.is_public) {
-            datasetToSave = _objectSpread2$2(_objectSpread2$2({}, datasetToSave), {}, {
-              is_public: true
-            });
-          }
-          if (!datasetToSave.access_url_semantic_model && !(modelSource === "upload" && modelUpload.file)) {
-            alert("A semantic model or schema is required for this distribution.");
-            return;
-          }
+          var _pending$access_url_d, _pending$access_url_s;
+          if (datasetSource === "external") pending.is_public = true;
+          pending.file_format = mediaTypes[0].value.trim();
+          pending.access_url_dataset = (_pending$access_url_d = pending.access_url_dataset) === null || _pending$access_url_d === void 0 ? void 0 : _pending$access_url_d.trim();
+          pending.access_url_semantic_model = (_pending$access_url_s = pending.access_url_semantic_model) === null || _pending$access_url_s === void 0 ? void 0 : _pending$access_url_s.trim();
           if (datasetSource === "upload" && datasetUpload.file) {
-            var url = yield uploadFile(datasetUpload.file, datasetUploadPath);
-            datasetToSave = _objectSpread2$2(_objectSpread2$2({}, datasetToSave), {}, {
-              access_url_dataset: url,
-              file_format: inferMediaType(url)
-            });
+            var url = yield uploadFile(datasetUpload.file, datasetUploadPath, pending.file_format);
+            pending.access_url_dataset = url;
             setDatasetUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
               url,
               error: ""
             }));
             setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-              access_url_dataset: url,
-              file_format: inferMediaType(url)
+              access_url_dataset: url
             }));
           }
           if (showSemanticModel && modelSource === "upload" && modelUpload.file) {
             var _url = yield uploadFile(modelUpload.file, modelUploadPath);
-            datasetToSave = _objectSpread2$2(_objectSpread2$2({}, datasetToSave), {}, {
-              access_url_semantic_model: _url
-            });
+            pending.access_url_semantic_model = _url;
             setModelUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
               url: _url,
               error: ""
@@ -17548,7 +18052,7 @@ var DatasetEditModal = _ref => {
               access_url_semantic_model: _url
             }));
           }
-          yield updateDataset(session, _objectSpread2$2(_objectSpread2$2({}, datasetToSave), {}, {
+          yield updateDataset(session, _objectSpread2$2(_objectSpread2$2({}, pending), {}, {
             distribution_access_type: "download"
           }));
         }
@@ -17562,41 +18066,9 @@ var DatasetEditModal = _ref => {
       }
     });
     return function handleSave() {
-      return _ref6.apply(this, arguments);
+      return _ref7.apply(this, arguments);
     };
   }();
-  var renderInput = function renderInput(label, name) {
-    var type = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 'text';
-    var icon = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'fa-circle';
-    var disabled = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : false;
-    return /*#__PURE__*/React.createElement("div", {
-      className: "form-group position-relative mb-3"
-    }, /*#__PURE__*/React.createElement("i", {
-      className: "fa-solid ".concat(icon, " input-icon ").concat(type === 'textarea' ? 'input-icon-textarea' : type === 'date' ? 'input-icon-date' : 'input-icon-text')
-    }), type === 'textarea' ? /*#__PURE__*/React.createElement("textarea", {
-      className: "form-control",
-      name: name,
-      value: editedDataset[name],
-      onChange: handleInputChange,
-      placeholder: label,
-      rows: 2,
-      disabled: disabled,
-      style: {
-        paddingLeft: '30px'
-      }
-    }) : /*#__PURE__*/React.createElement("input", {
-      className: "form-control",
-      type: type,
-      name: name,
-      value: editedDataset[name],
-      onChange: handleInputChange,
-      placeholder: label,
-      disabled: disabled,
-      style: {
-        paddingLeft: '30px'
-      }
-    }));
-  };
   var renderSourceToggle = (value, onChange) => /*#__PURE__*/React.createElement("div", {
     className: "source-toggle"
   }, /*#__PURE__*/React.createElement("button", {
@@ -17642,6 +18114,7 @@ var DatasetEditModal = _ref => {
     }, "Browse files"), /*#__PURE__*/React.createElement("input", {
       id: inputId,
       type: "file",
+      "aria-required": "true",
       accept: accept,
       onChange: onFileChange,
       className: "upload-input"
@@ -17674,6 +18147,8 @@ var DatasetEditModal = _ref => {
     }, label), /*#__PURE__*/React.createElement("input", {
       className: "form-control",
       type: "url",
+      required: true,
+      "aria-label": t(label),
       name: name,
       value: value || "",
       onChange: handleInputChange,
@@ -17712,9 +18187,9 @@ var DatasetEditModal = _ref => {
     className: "close",
     onClick: onClose,
     "aria-label": "Close"
-  }, /*#__PURE__*/React.createElement("span", null, "\xD7"))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, "\xD7"))), /*#__PURE__*/React.createElement("div", _extends({
     className: "modal-body"
-  }, /*#__PURE__*/React.createElement("div", {
+  }, bodyProps), /*#__PURE__*/React.createElement("div", {
     className: "pod-info-card mb-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "pod-info-left"
@@ -17734,7 +18209,7 @@ var DatasetEditModal = _ref => {
     className: "pod-meta pod-webid"
   }, /*#__PURE__*/React.createElement("i", {
     className: "fa-solid fa-link"
-  }), /*#__PURE__*/React.createElement("span", null, webId || "No WebID"))))), /*#__PURE__*/React.createElement(CatalogMetadataFields, {
+  }), /*#__PURE__*/React.createElement("span", null, webId || "No WebID"))))), /*#__PURE__*/React.createElement(RequiredHint, null), /*#__PURE__*/React.createElement(CatalogMetadataFields, {
     dataset: dataset,
     value: (_ref10 = isSeries ? seriesData : editedDataset) === null || _ref10 === void 0 ? void 0 : _ref10.metadataSelection,
     disabled: loading,
@@ -17745,33 +18220,24 @@ var DatasetEditModal = _ref => {
     className: "form-section mb-4"
   }, /*#__PURE__*/React.createElement("h6", {
     className: "section-title"
-  }, "General Information"), renderInput("Title", "title", "text", "fa-heading"), renderInput("Description", "description", "textarea", "fa-align-left"), multipleThemes ? /*#__PURE__*/React.createElement(ThemeTags, {
-    ref: themeTagsRef,
-    value: (_editedDataset$themeT = editedDataset.themeTags) !== null && _editedDataset$themeT !== void 0 ? _editedDataset$themeT : datasetThemes(dataset),
-    onChange: themeTags => setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      themeTags
-    })),
-    suggestions: existingDatasets.flatMap(datasetThemes),
-    disabled: loading
-  }) : renderInput("Theme", "theme", "text", "fa-tags"), !requiresPublicAccess && /*#__PURE__*/React.createElement(AccessRightsSelect, {
-    value: editedDataset.is_public,
+  }, "General Information"), /*#__PURE__*/React.createElement(DatasetFields, {
+    value: editedDataset,
+    setValue: setEditedDataset,
+    series: false,
+    existingDatasets: existingDatasets,
+    themeTagsRef: themeTagsRef,
     disabled: loading,
-    onChange: is_public => setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      is_public
-    }))
-  }), /*#__PURE__*/React.createElement("label", {
-    htmlFor: "issued",
-    className: "form-label-compact"
-  }, "Issued Date"), renderInput("Issued Date", "issued", "date", "fa-calendar-plus")), /*#__PURE__*/React.createElement("div", {
+    showAccess: !requiresPublicAccess
+  })), /*#__PURE__*/React.createElement("div", {
     className: "form-section"
-  }, /*#__PURE__*/React.createElement("h6", {
-    className: "section-title"
-  }, "Dataset Resource"), renderInput("Media type (e.g. application/json)", "file_format", "text", "fa-file-code"), renderSourceToggle(datasetSource, handleDatasetSourceChange), datasetSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
+  }, /*#__PURE__*/React.createElement(RequiredHeading, {
+    name: "source",
+    label: "Data source"
+  }), renderSourceToggle(datasetSource, handleDatasetSourceChange), datasetSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
     onSelectPath: path => setDatasetUploadPath(normalizeUploadPath(path, "/")),
     webId: webId
   }), datasetSource === "upload" ? renderUploadBox({
     label: "Upload dataset file",
-    accept: ".csv,.json,.ttl,.jsonld,.rdf,.xml,.pdf,.docx,.txt",
     onFileChange: handleDatasetFileSelect,
     onDrop: handleDatasetDrop,
     state: datasetUpload,
@@ -17782,21 +18248,24 @@ var DatasetEditModal = _ref => {
     selectedUrl: editedDataset.access_url_dataset,
     webId: webId,
     onSelect: fileUrl => setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_dataset: fileUrl,
-      file_format: inferMediaType(fileUrl)
+      access_url_dataset: fileUrl
     }))
   }) : renderExternalUrlInput({
     label: "Direct dataset download URL",
     name: "access_url_dataset",
     value: editedDataset.access_url_dataset,
     placeholder: "https://..."
-  }), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement(MediaTypeFields, {
+    mediaTypes: mediaTypes,
+    disabled: loading
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "form-section"
+  }, /*#__PURE__*/React.createElement("div", {
     className: "section-header"
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h6", {
-    className: "section-title"
-  }, "Semantic model or schema"), /*#__PURE__*/React.createElement("div", {
-    className: "text-muted"
-  }, "Required for each distribution")), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(RequiredHeading, {
+    name: "model",
+    label: "Semantic model or schema"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "d-flex gap-2 semantic-model-actions"
   }, /*#__PURE__*/React.createElement("a", {
     href: "http://plasma.uni-wuppertal.de/modelings",
@@ -17805,7 +18274,15 @@ var DatasetEditModal = _ref => {
     className: "btn btn-outline-primary btn-sm"
   }, /*#__PURE__*/React.createElement("i", {
     className: "fa-solid fa-plus mr-1"
-  }), " Create Semantic Model"))), /*#__PURE__*/React.createElement(React.Fragment, null, renderSourceToggle(modelSource, handleModelSourceChange), modelSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
+  }), " Create Semantic Model"))), additionalDatasetModels(dataset).map(url => /*#__PURE__*/React.createElement("div", {
+    className: "mb-3 text-break",
+    key: url
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "form-label"
+  }, "Dataset semantic model (read-only)"), /*#__PURE__*/React.createElement(DatasetModelLink, {
+    dataset: dataset,
+    url: url
+  }))), /*#__PURE__*/React.createElement(React.Fragment, null, renderSourceToggle(modelSource, handleModelSourceChange), modelSource === "upload" && /*#__PURE__*/React.createElement(PodContainerPicker, {
     onSelectPath: path => setModelUploadPath(normalizeUploadPath(path, "/")),
     webId: webId
   }), modelSource === "upload" ? renderUploadBox({
@@ -17835,81 +18312,19 @@ var DatasetEditModal = _ref => {
     className: "section-header"
   }, /*#__PURE__*/React.createElement("h6", {
     className: "section-title"
-  }, "Dataset Series")), /*#__PURE__*/React.createElement("div", {
-    className: "form-group position-relative mb-3"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fa-solid fa-layer-group input-icon input-icon-text"
-  }), /*#__PURE__*/React.createElement("input", {
-    className: "form-control",
-    type: "text",
-    placeholder: "Series Title",
-    value: seriesData.title,
-    onChange: e => setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      title: e.target.value
-    })),
-    style: {
-      paddingLeft: '30px'
-    }
-  })), /*#__PURE__*/React.createElement("div", {
-    className: "form-group position-relative mb-3"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fa-solid fa-align-left input-icon input-icon-textarea"
-  }), /*#__PURE__*/React.createElement("textarea", {
-    className: "form-control",
-    placeholder: "Series Description",
-    rows: 2,
-    value: seriesData.description,
-    onChange: e => setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      description: e.target.value
-    })),
-    style: {
-      paddingLeft: '30px'
-    }
-  })), multipleThemes ? /*#__PURE__*/React.createElement(ThemeTags, {
-    ref: themeTagsRef,
-    value: (_seriesData$themeTags = seriesData.themeTags) !== null && _seriesData$themeTags !== void 0 ? _seriesData$themeTags : datasetThemes(dataset),
-    onChange: themeTags => setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      themeTags
-    })),
-    suggestions: existingDatasets.flatMap(datasetThemes),
+  }, "Dataset Series")), /*#__PURE__*/React.createElement(DatasetFields, {
+    value: seriesData,
+    setValue: setSeriesData,
+    series: true,
+    existingDatasets: existingDatasets,
+    themeTagsRef: themeTagsRef,
     disabled: loading
-  }) : /*#__PURE__*/React.createElement("div", {
-    className: "form-group position-relative mb-3"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fa-solid fa-tags input-icon input-icon-text"
-  }), /*#__PURE__*/React.createElement("input", {
-    className: "form-control",
-    type: "text",
-    placeholder: "Series Theme (IRI)",
-    value: seriesData.theme,
-    onChange: e => setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      theme: e.target.value
-    })),
-    style: {
-      paddingLeft: '30px'
-    }
-  })), /*#__PURE__*/React.createElement("label", {
-    htmlFor: "issued",
-    className: "form-label-compact"
-  }, "Issued Date"), /*#__PURE__*/React.createElement("div", {
-    className: "form-group position-relative mb-3"
-  }, /*#__PURE__*/React.createElement("i", {
-    className: "fa-solid fa-calendar-plus input-icon input-icon-date"
-  }), /*#__PURE__*/React.createElement("input", {
-    className: "form-control",
-    type: "date",
-    value: seriesData.issued,
-    onChange: e => setSeriesData(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      issued: e.target.value
-    })),
-    style: {
-      paddingLeft: '30px'
-    }
-  })), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("div", {
     className: "mb-3"
-  }, /*#__PURE__*/React.createElement("label", {
-    className: "form-label-compact"
-  }, "Series Members (Existing Datasets)"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(RequiredHeading, {
+    name: "members",
+    label: "Series Members (Existing Datasets)"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "d-flex flex-wrap gap-2"
   }, existingDatasets.map(item => {
     var selected = seriesMembers.some(member => member.kind === "existing" && member.datasetUrl === item.datasetUrl);
@@ -17946,11 +18361,10 @@ var DatasetEditModal = _ref => {
     onClick: () => setSeriesMembers(prev => prev.filter((_, index) => index !== idx))
   }, "x"))))))), /*#__PURE__*/React.createElement("div", {
     className: "modal-footer"
-  }, /*#__PURE__*/React.createElement("button", {
+  }, feedback, /*#__PURE__*/React.createElement("button", {
     className: "btn btn-success",
     onClick: handleSave,
-    disabled: loading || !isSeries && !hasRequiredFields,
-    title: !isSeries && !hasRequiredFields ? "Dataset link is required" : ""
+    disabled: loading
   }, loading ? /*#__PURE__*/React.createElement("i", {
     className: "fa-solid fa-spinner fa-spin mr-2"
   }) : /*#__PURE__*/React.createElement("i", {
@@ -29391,9 +29805,6 @@ function LegalDialog(_ref) {
       event.preventDefault();
       event.stopPropagation();
       onClose();
-    },
-    onClick: event => {
-      if (event.target === event.currentTarget) onClose();
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "ds-legal-dialog__layout"
@@ -29466,7 +29877,7 @@ function StandaloneFooter(_ref2) {
   }));
 }
 
-var appVersion = "0.9.3";
+var appVersion = "0.9.4";
 
 function FooterBar() {
   var {
@@ -30681,12 +31092,9 @@ function CatalogSurvey(_ref3) {
     className: "catalog-survey-launcher__label"
   }, t(completed ? "Feedback completed" : "Feedback"))), open && /*#__PURE__*/React.createElement("div", {
     className: "catalog-survey-layer"
-  }, /*#__PURE__*/React.createElement("button", {
-    type: "button",
+  }, /*#__PURE__*/React.createElement("div", {
     className: "catalog-survey-backdrop",
-    onClick: handleClose,
-    "aria-label": t("Close feedback survey"),
-    tabIndex: -1
+    "aria-hidden": "true"
   }), /*#__PURE__*/React.createElement("aside", {
     id: "catalog-survey-drawer",
     ref: drawerRef,

@@ -32,6 +32,20 @@ describe('Semantic Search', () => {
     expect(open).toHaveBeenCalledWith(url);
   });
 
+  test('distinguishes exclusions from real errors without listing private URLs', async () => {
+    global.fetch = jest.fn().mockResolvedValue(reply({
+      status: 'partial', restrictedCount: 3, excludedAclCount: 4, nonRdfModelCount: 52,
+      errorCount: 1, errors: [{source: 'https://example.test/invalid.ttl', message: 'Invalid Turtle'}]
+    }));
+    await render(<SemanticSearch />);
+    const scope = container.querySelector('.semantic-search-scope');
+    expect(scope.textContent).toContain('Access-protected documents (3)');
+    expect(scope.textContent).toContain('Access control documents (4)');
+    expect(scope.textContent).toContain('Linked models in other formats (52)');
+    expect(container.querySelector('.semantic-search-errors').textContent).toContain('Invalid Turtle');
+    expect(container.querySelector('button[type="submit"]').disabled).toBe(false);
+  });
+
   test('does not submit queries against a stale index', async () => {
     global.fetch = jest.fn().mockResolvedValue(reply({status:'stale',dataspaceId:'test'}));
     await render(<SemanticSearch />);

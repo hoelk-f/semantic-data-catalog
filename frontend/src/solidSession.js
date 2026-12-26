@@ -26,12 +26,9 @@ const sessionStorageWrapper = {
 // that multiple applications running on the same domain don't overwrite each
 // other's authentication state in localStorage.
 export let session = new Session({
-  clientName: "Semantic Data Catalog",
-  sessionId: "semantic-data-catalog",
-  // Store session state in sessionStorage rather than localStorage
   secureStorage: sessionStorageWrapper,
   insecureStorage: sessionStorageWrapper,
-});
+}, "semantic-data-catalog");
 
 export function setSession(nextSession) {
   if (!nextSession) return;

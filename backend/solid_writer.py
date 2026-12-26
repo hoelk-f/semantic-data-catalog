@@ -20,7 +20,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
 from rdflib.plugins.parsers.notation3 import RDFSink, SinkParser
 
-from semantic_fetch import bounded_http_request, FetchError
+from semantic_fetch import bounded_http_request, FetchError, PublicRdfFetcher
 from shacl_validation import validate_turtle
 from solid_catalog import (
     CATALOG_DOC,
@@ -678,9 +678,25 @@ def _ensure_container(client: SolidServiceClient, container_url: str) -> None:
     _raise_for_solid_response(response, "PUT", container_url)
 
 
-def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None):
-    """Create profile metadata with POST, update it with a conditional N3 patch."""
+def _verify_public_metadata(url: str) -> None:
+    """Check the exact RDF document as an anonymous visitor, never as the service."""
+    _validate_fetch_url(url)
+    try:
+        document = PublicRdfFetcher(timeout=DEFAULT_TIMEOUT_SECONDS).get(url, allow_redirects=False)
+    except FetchError as error:
+        raise CatalogLoadError(f"Catalog metadata is not publicly readable: {url}", 502) from error
+    if not document.graph:
+        raise CatalogLoadError(f"Public metadata returned an empty document: {url}", 502)
+
+
+def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None,
+                           require_public_existing=False) -> bool:
+    """POST new metadata or PATCH an existing document. Return True only for a new document."""
     existing, current_etag = _read_graph_with_etag(client, url)
+    if etag is not None and current_etag != etag:
+        # The catalog link was prepared from an earlier read. Rebuild it on
+        # conflict instead of replacing or recreating a concurrent revision.
+        raise CatalogLoadError("The catalog changed while preparing the update.", 409)
     if existing is None:
         parent = urljoin(url, "./")
         slug = posixpath.basename(urlparse(url).path)
@@ -689,14 +705,24 @@ def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None)
         location = response.headers.get("Location") or response.headers.get("location")
         if not location or urljoin(parent, location) != url:
             raise CatalogLoadError("The Pod did not create the requested stable metadata URL.", 422)
-        return
+        return True
     if create_only:
         raise CatalogLoadError("The catalog entry already exists.", 409)
+    if require_public_existing:
+        # Never turn an existing private entry into a public one on overwrite.
+        _verify_public_metadata(url)
     updated = _parse_metadata_turtle(turtle, url)
+    dataset = URIRef(f"{url}#it")
+    if (dataset, RDF.type, DCAT_DATASET) in updated:
+        # The API edits distribution schemas. Preserve the independent source
+        # models on the dataset without publishing them or changing their ACLs.
+        for model in existing.objects(dataset, DCTERMS_CONFORMS_TO):
+            if isinstance(model, URIRef):
+                updated.add((dataset, DCTERMS_CONFORMS_TO, model))
     removed = set(existing) - set(updated)
     inserted = set(updated) - set(existing)
     if not removed and not inserted:
-        return
+        return False
     from rdflib import BNode
     if any(isinstance(term, BNode) for triple in removed | inserted for term in triple):
         raise CatalogLoadError("Changing legacy blank-node metadata requires stable resource IRIs.", 422)
@@ -710,11 +736,12 @@ def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None)
     if inserted:
         operations.append(f"solid:inserts {{ {inserts} }}")
     patch = "@prefix solid: <http://www.w3.org/ns/solid/terms#>.\n_:patch a solid:InsertDeletePatch; " + "; ".join(operations) + "."
-    headers = {"Content-Type": "text/n3"}
-    if etag or current_etag:
-        headers["If-Match"] = etag or current_etag
+    if not current_etag or not re.fullmatch(r'"[^"\r\n]*"', current_etag):
+        raise CatalogLoadError("A strong ETag is required to update existing metadata.", 422)
+    headers = {"Content-Type": "text/n3", "If-Match": current_etag}
     response = client.request("PATCH", url, headers=headers, data=patch.encode("utf-8"))
     _raise_for_solid_response(response, "PATCH", url)
+    return False
 
 
 def _read_graph_with_etag(
@@ -746,22 +773,37 @@ def _upsert_catalog_link(
     dataset_url: str,
     owner_web_id: str,
     payload: dict[str, Any],
+    require_public: bool = False,
 ) -> Optional[str]:
     for attempt in range(4):
         graph, etag = _read_graph_with_etag(client, catalog_doc_url)
-        if graph is None:
+        new_catalog = graph is None
+        if new_catalog:
             graph = Graph()
             _bind_common_prefixes(graph)
         elif not etag or not re.fullmatch(r'"[^"\r\n]*"', etag):
             raise CatalogLoadError("The shared catalog requires a strong ETag for safe updates.", 422)
 
-        catalog_ref = _resource_by_type(graph, catalog_url, [DCAT_CATALOG_CLASS])
+        catalog_ref = URIRef(catalog_url) if new_catalog else _resource_by_type(
+            graph, catalog_url, [DCAT_CATALOG_CLASS]
+        )
         graph.add((catalog_ref, RDF.type, DCAT_CATALOG_CLASS))
         if not list(graph.objects(catalog_ref, DCTERMS_TITLE)):
             graph.add((catalog_ref, DCTERMS_TITLE, Literal("Solid Dataspace Catalog")))
         if not list(graph.objects(catalog_ref, DCAT_CONTACT_POINT)):
             graph.add((catalog_ref, DCAT_CONTACT_POINT, URIRef(owner_web_id)))
         graph.set((catalog_ref, DCTERMS_MODIFIED, _datetime_literal(None, default_now=True)))
+        if require_public:
+            if new_catalog:
+                # Bootstrap without a dataset link. A failed ACL change must
+                # leave no reference to an inaccessible record in the catalog.
+                _write_metadata_turtle(client, catalog_doc_url, graph.serialize(format="turtle"), create_only=True)
+                _publish_new_metadata(client, catalog_doc_url, owner_web_id)
+                graph, etag = _read_graph_with_etag(client, catalog_doc_url)
+                if graph is None or not etag or not re.fullmatch(r'"[^"\r\n]*"', etag):
+                    raise CatalogLoadError("The new catalog requires a strong ETag for safe updates.", 422)
+            else:
+                _verify_public_metadata(catalog_doc_url)
         graph.add((catalog_ref, DCAT_DATASET_LINK, URIRef(dataset_url)))
         graph.add((catalog_ref, DCAT.record, URIRef(_document_url(dataset_url))))
 
@@ -770,7 +812,7 @@ def _upsert_catalog_link(
                 client,
                 catalog_doc_url,
                 graph.serialize(format="turtle"),
-                create_only=False,
+                create_only=etag is None,
                 etag=etag,
             )
         except CatalogLoadError as error:
@@ -790,9 +832,15 @@ def _make_public_readable(
     acl_url = f"{doc_url}.acl"
     try:
         graph, etag = _read_graph_with_etag(client, acl_url)
+        headers = {"Content-Type": "text/turtle"}
         if graph is None:
             graph = Graph()
             _bind_common_prefixes(graph)
+            headers["If-None-Match"] = "*"
+        elif not etag or not re.fullmatch(r'"[^"\r\n]*"', etag):
+            raise CatalogLoadError("A strong ETag is required to update existing permissions.", 422)
+        else:
+            headers["If-Match"] = etag
 
         public_auth = URIRef(f"{acl_url}#public-read")
         graph.add((public_auth, RDF.type, ACL_AUTHORIZATION))
@@ -807,15 +855,19 @@ def _make_public_readable(
         for mode in [ACL_READ, ACL_WRITE, ACL_CONTROL]:
             graph.add((owner_auth, ACL_MODE, mode))
 
-        headers = {"Content-Type": "text/turtle"}
-        if etag:
-            headers["If-Match"] = etag
         response = client.request("PUT", acl_url, headers=headers,
                                   data=graph.serialize(format="turtle").encode("utf-8"))
         _raise_for_solid_response(response, "PUT", acl_url)
         return None
     except CatalogLoadError as error:
         return f"Could not set public read access for {doc_url}: {error.message}"
+
+
+def _publish_new_metadata(client: SolidServiceClient, url: str, owner_web_id: str) -> None:
+    warning = _make_public_readable(client, resource_url=url, owner_web_id=owner_web_id)
+    if warning:
+        raise CatalogLoadError(warning, 502)
+    _verify_public_metadata(url)
 
 
 def _is_owner_pod_resource(owner_web_id: str, resource_url: str) -> bool:
@@ -892,7 +944,15 @@ def create_dataset(payload: dict[str, Any], *, allow_acl_changes=True) -> dict[s
     _ensure_container(client, urljoin(pod_root, "catalog/"))
     _ensure_container(client, urljoin(pod_root, DATASET_CONTAINER))
     overwrite = bool(payload.get("overwrite", False))
-    _write_metadata_turtle(client, dataset_doc_url, dataset_turtle, create_only=not overwrite)
+    created = _write_metadata_turtle(
+        client, dataset_doc_url, dataset_turtle, create_only=not overwrite,
+        require_public_existing=allow_acl_changes,
+    )
+    if allow_acl_changes:
+        if created:
+            _publish_new_metadata(client, dataset_doc_url, owner_web_id)
+        else:
+            _verify_public_metadata(dataset_doc_url)
     catalog_warning = _upsert_catalog_link(
         client,
         catalog_doc_url=catalog_doc_url,
@@ -900,18 +960,11 @@ def create_dataset(payload: dict[str, Any], *, allow_acl_changes=True) -> dict[s
         dataset_url=dataset_url,
         owner_web_id=owner_web_id,
         payload=payload,
+        require_public=allow_acl_changes,
     )
     if catalog_warning:
         warnings.append(catalog_warning)
     if allow_acl_changes:
-        for doc_url in [catalog_doc_url, dataset_doc_url]:
-            warning = _make_public_readable(
-                client,
-                resource_url=doc_url,
-                owner_web_id=owner_web_id,
-            )
-            if warning:
-                warnings.append(warning)
         warnings.extend(
             _sync_linked_resource_access(
                 client,

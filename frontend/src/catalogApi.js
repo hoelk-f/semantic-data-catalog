@@ -465,7 +465,15 @@ const safeDiscoveredUrl = (value, { allowHash = false } = {}) => {
   }
 };
 
-export async function discoverPublicDatasets(session, options = {}) {
+export function discoverPublicDatasets(session, options = {}) {
+  return discoverDatasets(session, options, true);
+}
+
+export function discoverRestrictedDatasets(session, options = {}) {
+  return discoverDatasets(session, options, false);
+}
+
+async function discoverDatasets(session, options, isPublic) {
   requireSession(session);
   const filters = normalizeDiscoveryOptions(options);
   const podRoot = filters.podRoot || getPodRoot(session.info.webId);
@@ -487,7 +495,9 @@ export async function discoverPublicDatasets(session, options = {}) {
     const distributionUrl = safeDiscoveredUrl(dataset?.access_url_dataset);
     if (
       dataset?.datasetType !== "dataset" ||
-      dataset?.is_public !== true ||
+      dataset?.is_public !== isPublic ||
+      (!isPublic && (!safeDiscoveredUrl(dataset.webid, { allowHash: true }) ||
+        dataset.distribution_access_type === "access" || dataset.distributions?.length > 1)) ||
       !IDENTIFIER_PATTERN.test(identifier) ||
       !title ||
       !mediaType ||

@@ -5,6 +5,7 @@ global.TextEncoder = TextEncoder;
 
 const {
   createSolidDataset,
+  createThing,
   getThing,
   getUrl,
   getUrlAll,
@@ -101,4 +102,10 @@ test("writes the profile email as the vCard contact while keeping creator as the
     contact_point_type: "email",
     webid: webId,
   });
+});
+
+test("a missing title stays empty when an older dataset is opened for editing", () => {
+  const url = "https://pod.example/catalog/ds/legacy.ttl#it";
+  const dataset = setThing(createSolidDataset(), setUrl(createThing({url}), RDF.type, DCAT.Dataset));
+  expect(parseDatasetFromDoc(dataset, url).title).toBe("");
 });

@@ -275,7 +275,11 @@ export default function PodContainerPicker({
         <div className="pod-picker-state pod-picker-state--error">No Solid Pod is available.</div>
       )}
       {folderModalOpen && (
-        <div className="pod-folder-modal-backdrop" role="presentation" onClick={handleCloseFolderModal}
+        <div className="pod-folder-modal-backdrop" role="presentation"
+          onMouseDown={(event) => {
+            // Keep keyboard focus in the folder form so Escape closes only this dialog.
+            if (event.target === event.currentTarget) event.preventDefault();
+          }}
           onKeyDownCapture={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();

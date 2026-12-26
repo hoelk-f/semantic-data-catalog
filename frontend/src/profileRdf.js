@@ -95,10 +95,11 @@ export function profileDistributions(input) {
   });
 }
 
+export const absoluteIri = (value) => {
+  try { return Boolean(typeof value === "string" && value && new URL(value).protocol && !/[<>"{}|^`\\\s]/.test(value)); } catch { return false; }
+};
+
 export function assertProfileDistributions(distributions) {
-  const absoluteIri = (value) => {
-    try { return Boolean(typeof value === "string" && value && new URL(value).protocol && !/[<>"{}|^`\\\s]/.test(value)); } catch { return false; }
-  };
   if (!Array.isArray(distributions) || !distributions.length) throw new Error("At least one distribution is required.");
   for (const distribution of distributions) {
     if (!absoluteIri(distribution.downloadURL) || !/^https?:/.test(distribution.downloadURL)) {

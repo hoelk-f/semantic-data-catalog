@@ -101,7 +101,8 @@ def test_new_publication_preserves_nonconformant_legacy_siblings():
     client = Client()
     with patch("solid_writer.SolidServiceClient", return_value=client), \
          patch("solid_writer._load_owner_profile_defaults", return_value={"publisher": "", "contact_point": ""}), \
-         patch("solid_writer._ensure_container"), patch("solid_writer._make_public_readable"), \
+         patch("solid_writer._ensure_container"), patch("solid_writer._make_public_readable", return_value=None), \
+         patch("solid_writer.PublicRdfFetcher._read", side_effect=lambda url, headers: (200, {"Content-Type": "text/turtle"}, client.documents[url].encode())), \
          patch("solid_writer._sync_linked_resource_access", return_value=[]):
         result = create_dataset({"owner_web_id": "https://pod.example/alice/profile/card#me", "identifier": "57202eba-5756-427e-bf15-94c0fa0719ff",
                                  "access_url_dataset": "https://pod.example/alice/data.json", "file_format": "application/json",

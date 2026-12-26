@@ -11,6 +11,24 @@ const formats = {
 };
 const rdfTypes = new Set(["text/turtle", "application/x-turtle", "text/n3", "application/n-triples", "application/n-quads", "application/trig"]);
 
+// A dataset can have a semantic model in addition to the distribution schema.
+// Older readers returned a merged list. Exclude all known distribution models.
+export function additionalDatasetModels(dataset) {
+  const primary = dataset?.access_url_semantic_model;
+  const distributions = Array.isArray(dataset?.distributions) ? dataset.distributions : [];
+  const schemas = new Set(distributions.flatMap(item => item?.conformsTo || []));
+  const models = Array.isArray(dataset?.datasetSemanticModels)
+    ? dataset.datasetSemanticModels
+    : (Array.isArray(dataset?.semanticModels) ? dataset.semanticModels : []).filter(url => !schemas.has(url));
+  return [...new Set(models)].filter(url => {
+    if (typeof url !== "string" || url === primary) return false;
+    try {
+      const parsed = new URL(url);
+      return ["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
+    } catch { return false; }
+  });
+}
+
 export function describeModelReference(url, { contentType = "", text = "" } = {}) {
   let extension = "";
   try { extension = new URL(url).pathname.split("/").pop().split(".").slice(1).pop()?.toLowerCase() || ""; } catch { /* Unknown reference. */ }

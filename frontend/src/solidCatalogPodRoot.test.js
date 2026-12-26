@@ -73,7 +73,11 @@ const profileDataset = ({ mode = "research", registries = [], privateRegistry = 
   return setThing(createSolidDataset(), profile);
 };
 
+const originalFetch = global.fetch;
+afterEach(() => { global.fetch = originalFetch; });
+
 beforeEach(() => {
+  global.fetch = jest.fn(async url => ({ url, status: 200 }));
   jest.clearAllMocks();
   mockSaveSolidDatasetAt.mockResolvedValue(undefined);
 });
@@ -412,4 +416,31 @@ test.each([403,503])('a series remains retryable after a failed document DELETE 
   await expect(deleteSeriesEntry(session,url+'#it','demo')).rejects.toThrow('failed to delete');
   expect(mockDeleteFile).toHaveBeenCalledWith(url,{fetch});
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each(["activity", undefined])("deletion removes current and legacy record links with identifier %s", async identifier => {
+  const catalog = POD_ROOT + "catalog/cat.ttl";
+  const dataset = POD_ROOT + "catalog/ds/activity.ttl";
+  const record = POD_ROOT + "catalog/records/activity.ttl";
+  const body = `@prefix dcat: <http://www.w3.org/ns/dcat#>.
+    <#it> a dcat:Catalog; dcat:dataset <ds/activity.ttl#it>, <ds/other.ttl#it>;
+      dcat:record <ds/activity.ttl>, <records/activity.ttl>, <./records/activity.ttl#desc>,
+        <${record}#wac>, <records/other.ttl#wac>, <records/activity.ttl?revision=2#wac>.`;
+  const fetch = jest.fn(async (url, options = {}) => ({
+    url, status: options.method === "PATCH" ? 204 : 200, ok: true,
+    headers: { get: key => key.toLowerCase() === "etag" ? '"v1"' : "text/turtle" },
+    text: async () => body,
+  }));
+  mockGetSolidDataset.mockRejectedValueOnce(Object.assign(new Error("Gone"), { status: 404 }));
+  await deleteDatasetEntry({ info: { webId: WEB_ID }, fetch }, dataset + "#it", identifier, { podRoot: POD_ROOT });
+  expect(require("@inrupt/solid-client").saveAclFor).not.toHaveBeenCalled();
+
+  const patch = fetch.mock.calls.find(([target, options]) => target === catalog && options.method === "PATCH")[1];
+  expect(patch.headers["If-Match"]).toBe('"v1"');
+  const quads = new (require("n3").Parser)({ format: "N3", baseIRI: catalog }).parse(patch.body);
+  const deletes = quads.find(q => q.predicate.value === "http://www.w3.org/ns/solid/terms#deletes").object;
+  const removed = quads.filter(q => q.graph.equals(deletes) && q.predicate.value.startsWith("http://www.w3.org/ns/dcat#"));
+  expect(removed.map(q => q.object.value).sort()).toEqual([dataset, dataset + "#it", record, record + "#desc", record + "#wac"].sort());
+  expect(mockDeleteFile.mock.calls.map(([url]) => url)).toEqual([dataset, record]);
+  expect(global.fetch).not.toHaveBeenCalled();
 });

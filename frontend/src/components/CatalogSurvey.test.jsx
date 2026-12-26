@@ -108,6 +108,19 @@ describe("CatalogSurvey", () => {
     await mismatchedAccount.unmount();
   });
 
+  test("keeps the feedback dialog open on backdrop clicks until explicitly closed", async () => {
+    const view = await renderSurvey();
+    const find = selector => view.container.querySelector(selector);
+    await click(find(".catalog-survey-launcher"));
+    const drawer = find(".catalog-survey-drawer");
+    expect(drawer).not.toBeNull();
+    await click(find(".catalog-survey-backdrop"));
+    expect(find(".catalog-survey-drawer")).toBe(drawer);
+    await click(find(".catalog-survey-close"));
+    expect(find(".catalog-survey-drawer")).toBeNull();
+    await view.unmount();
+  });
+
   test("uses monochrome Font Awesome icons instead of Unicode emoji", async () => {
     const view = await renderSurvey();
 

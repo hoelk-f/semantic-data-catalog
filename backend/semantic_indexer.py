@@ -4,6 +4,7 @@ import logging
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import unquote, urlsplit
 
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, DCTERMS
@@ -19,13 +20,22 @@ LEGACY_SDP = Namespace("https://w3id.org/solid-dcat-profile#")
 PIM = Namespace("http://www.w3.org/ns/pim/space#")
 
 
+def check_index_target(url):
+    # Some old records identify a WAC policy as their primary topic.
+    # Exclude it before any anonymous read, including on redirects.
+    if unquote(urlsplit(url).path).lower().rstrip("/").endswith(".acl"):
+        raise FetchError("An access control document is not a catalog source.", kind="acl")
+
+
 class Indexer:
     def __init__(self, settings, store=None, fetcher=None):
         if not settings.configured:
             raise ValueError("Set CATALOG_DATASPACE_ID, CATALOG_REGISTRY_URL and CATALOG_FUSEKI_URL.")
         self.settings = settings
         self.store = store or FusekiStore(settings)
-        self.fetcher = fetcher or PublicRdfFetcher()
+        # Allow slow public specification servers without increasing the
+        # timeout for interactive API calls that share PublicRdfFetcher.
+        self.fetcher = fetcher or PublicRdfFetcher(timeout=20, url_policy=check_index_target)
 
     def build(self):
         self.fetcher.begin()
@@ -38,6 +48,9 @@ class Indexer:
         errors = []
         datasets = set()
         models = set()
+        restricted = set()
+        excluded_acls = set()
+        non_rdf_models = set()
 
         def read(url):
             nonlocal source_bytes
@@ -53,6 +66,8 @@ class Indexer:
                     raise FetchError("Public source was unavailable in this pass.")
                 attempted.add(url)
                 try:
+                    # Apply the same exclusion to injected document readers.
+                    check_index_target(url)
                     document = self.fetcher.get(url)
                 except FetchError as error:
                     failures[url] = error
@@ -74,6 +89,12 @@ class Indexer:
             return name
 
         def issue(url, error):
+            if error.kind == "acl":
+                excluded_acls.add(document_url(url))
+                return
+            if error.kind == "fetch" and error.status_code in {401, 403}:
+                restricted.add(document_url(url))
+                return
             entry = {"source": str(url), "message": str(error)[:200]}
             if entry not in errors:
                 errors.append(entry)
@@ -132,9 +153,13 @@ class Indexer:
                                 for distribution in metadata.graph.objects(dataset, DCAT.distribution):
                                     distribution_graph = metadata.graph
                                     if isinstance(distribution, URIRef) and not any(metadata.graph.triples((distribution, None, None))):
-                                        distribution_doc = read(distribution)
-                                        keep(distribution, distribution_doc)
-                                        distribution_graph = distribution_doc.graph
+                                        try:
+                                            distribution_doc = read(distribution)
+                                            keep(distribution, distribution_doc)
+                                            distribution_graph = distribution_doc.graph
+                                        except FetchError as error:
+                                            issue(distribution, error)
+                                            continue
                                     model_urls.update(distribution_graph.objects(distribution, DCTERMS.conformsTo))
                                 for model in model_urls:
                                     if not isinstance(model, URIRef):
@@ -151,7 +176,9 @@ class Indexer:
                                     except FetchError as error:
                                         # conformsTo may name a JSON Schema or a specification;
                                         # only RDF models contribute a searchable model graph.
-                                        if getattr(error, "kind", "") != "non-rdf":
+                                        if error.kind == "non-rdf":
+                                            non_rdf_models.add(document_url(model))
+                                        else:
                                             issue(model, error)
                             except FetchError as error:
                                 issue(dataset, error)
@@ -167,6 +194,8 @@ class Indexer:
             "checkedAt": now.isoformat(), "expiresAt": (now + timedelta(seconds=self.settings.max_age)).isoformat(),
             "memberCount": len(members), "datasetCount": len(datasets), "modelCount": len(models),
             "tripleCount": sum(len(graph) for graph in graphs.values()),
+            "restrictedCount": len(restricted), "excludedAclCount": len(excluded_acls),
+            "nonRdfModelCount": len(non_rdf_models),
             "errorCount": len(errors), "errors": errors[:100],
         }
         self.fetcher.finish()
@@ -189,8 +218,10 @@ def main():
         for indexer in indexers:
             try:
                 state = indexer.run_once()
-                logging.info("Index %s: %s datasets, %s models, %s errors", indexer.settings.dataspace_id,
-                             state["datasetCount"], state["modelCount"], state["errorCount"])
+                logging.info("Index %s: %s datasets, %s models, %s restricted, %s ACLs excluded, %s non-RDF, %s errors",
+                             indexer.settings.dataspace_id, state["datasetCount"], state["modelCount"],
+                             state["restrictedCount"], state["excludedAclCount"], state["nonRdfModelCount"],
+                             state["errorCount"])
             except Exception:
                 logging.exception("Index %s refresh failed; previous snapshot expires automatically", indexer.settings.dataspace_id)
                 if args.once:

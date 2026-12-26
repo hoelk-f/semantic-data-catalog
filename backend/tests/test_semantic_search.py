@@ -43,7 +43,7 @@ class FixtureFetcher:
         self.calls.append(url)
         body = self.docs.get(url)
         if body is None:
-            raise FetchError('Public read returned HTTP 403.')
+            raise FetchError('Public read returned HTTP 404.', status_code=404)
         return Document(Graph().parse(data=PREFIXES + body, publicID=url, format='turtle'), body, byte_count=len((PREFIXES + body).encode()))
 
 

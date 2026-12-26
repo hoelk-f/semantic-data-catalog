@@ -63,6 +63,15 @@ export default function SemanticSearch({ onOpenDataset, apiBaseUrl, registryUrl,
       {(status || error) && <button type="button" className="btn btn-light"
         onClick={() => { setError(''); setRefresh(v => v + 1); }}>{t('Retry')}</button>}
     </div>}
+    {ready && (status.restrictedCount > 0 || status.excludedAclCount > 0 || status.nonRdfModelCount > 0) &&
+      <details className="semantic-search-scope">
+        <summary>{t('What the public index excludes')}</summary>
+        <ul>
+          {status.restrictedCount > 0 && <li>{t('Access-protected documents')} ({status.restrictedCount})</li>}
+          {status.excludedAclCount > 0 && <li>{t('Access control documents')} ({status.excludedAclCount})</li>}
+          {status.nonRdfModelCount > 0 && <li>{t('Linked models in other formats')} ({status.nonRdfModelCount})</li>}
+        </ul>
+      </details>}
     {status?.errorCount > 0 && <details className="semantic-search-errors"><summary>{status.errorCount} {t('sources could not be indexed')}</summary>
       <ul>{status.errors?.map((entry, index) => <li key={index}><code>{entry.source}</code>: {entry.message}</li>)}</ul>
     </details>}

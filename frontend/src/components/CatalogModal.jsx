@@ -16,8 +16,7 @@ export default function CatalogModal({ className = "", label, suspended = false,
   }, [suspended]);
 
   return <dialog ref={dialogRef} className={`catalog-modal ${className}`} aria-label={label} aria-modal="true"
-    onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}
-    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}>
     {children}
   </dialog>;
 }

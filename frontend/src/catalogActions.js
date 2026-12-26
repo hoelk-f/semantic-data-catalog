@@ -21,7 +21,7 @@ const startTracking = (trackEvent, options) => {
   }
 };
 
-const triggerBrowserDownload = (blob, fileName, browser = {}) => {
+export const triggerBrowserDownload = (blob, fileName, browser = {}) => {
   const documentRef = browser.document !== undefined
     ? browser.document
     : (typeof document !== "undefined" ? document : undefined);

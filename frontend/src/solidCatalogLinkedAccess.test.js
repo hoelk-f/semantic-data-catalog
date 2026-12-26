@@ -26,8 +26,13 @@ const dataUrl = root + "solid-tours/runs/activity.geojson";
 const schema = "https://geojson.org/schema/FeatureCollection.json";
 const privateAccess = { read: false, append: false, write: false, control: false };
 let session;
+let storedRecord;
+const originalFetch = global.fetch;
+
+afterEach(() => { global.fetch = originalFetch; });
 
 beforeEach(() => {
+  global.fetch = jest.fn(async url => ({ url, status: 200 }));
   jest.clearAllMocks();
   const accessByUrl = new Map();
   mockGetResourceInfoWithAcl.mockImplementation(async url => ({
@@ -36,7 +41,7 @@ beforeEach(() => {
   mockSaveAclFor.mockImplementation(async (resource, acl) => {
     accessByUrl.set(resource.url, acl.access);
   });
-  let storedRecord = '<#it> a <http://www.w3.org/ns/dcat#Dataset>.';
+  storedRecord = '<#it> a <http://www.w3.org/ns/dcat#Dataset>.';
   mockSaveProfileDocument.mockImplementation(async (_url, _previous, document) => {
     storedRecord = await require("@inrupt/solid-client").solidDatasetAsTurtle(document);
   });
@@ -118,4 +123,38 @@ test("reports failed metadata publication instead of linking an invisible datase
   expect(mockSaveProfileDocument).toHaveBeenCalledTimes(1);
   expect(mockGetResourceInfoWithAcl.mock.calls.map(([url]) => url)).toEqual([datasetDoc]);
   expect(session.fetch.mock.calls.some(([url]) => url === catalogDoc)).toBe(false);
+});
+
+test("a private record is never opened automatically while editing", async () => {
+  global.fetch.mockResolvedValueOnce({ url: datasetDoc, status: 401 });
+  await expect(updateDataset(session, input())).rejects.toThrow("not publicly readable (401)");
+  expect(mockSaveProfileDocument).not.toHaveBeenCalled();
+  expect(mockSaveAclFor).not.toHaveBeenCalled();
+  expect(session.fetch.mock.calls.some(([url]) => url === catalogDoc)).toBe(false);
+});
+
+test("an owner-readable record that fails the public check is never linked", async () => {
+  global.fetch.mockResolvedValueOnce({ url: datasetDoc, status: 200 })
+    .mockResolvedValueOnce({ url: datasetDoc, status: 403 });
+  await expect(updateDataset(session, input())).rejects.toThrow("not publicly readable (403)");
+  expect(mockSaveProfileDocument).toHaveBeenCalledTimes(1);
+  expect(global.fetch).toHaveBeenCalledWith(datasetDoc, {
+    method: "HEAD", headers: { Accept: "text/turtle" }, credentials: "omit",
+    cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+  });
+  expect(global.fetch.mock.calls.every(([url]) => url === datasetDoc)).toBe(true);
+  expect(session.fetch.mock.calls.some(([url]) => url === catalogDoc)).toBe(false);
+});
+
+test("editing a dataset retains its field model across two saves and keeps the file schema separate", async () => {
+  const predicate = "http://purl.org/dc/terms/conformsTo";
+  const model = root + "public/semantic/v1/activity.ttl";
+  storedRecord = `<#it> a <http://www.w3.org/ns/dcat#Dataset> ; <${predicate}> <${model}> .`;
+  for (const title of ["New title", "Second update"]) {
+    await updateDataset(session, input({ title }));
+    const doc = await require("@inrupt/solid-client").getSolidDataset(datasetDoc, { fetch: session.fetch });
+    expect(getUrlAll(getThing(doc, datasetDoc + "#it"), predicate)).toEqual([model]);
+    expect(getUrlAll(getThing(doc, datasetDoc + "#dist"), predicate)).toEqual([schema]);
+  }
+  expect(mockGetResourceInfoWithAcl.mock.calls.flat()).not.toContain(model);
 });

@@ -1,6 +1,7 @@
 """Bounded, anonymous RDF reads. Never use the catalog service credentials here."""
 import hashlib
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -87,6 +88,19 @@ def bounded_http_request(url, headers, *, method="GET", data=None, max_bytes=4_0
 
 
 
+def _openapi_yaml(url, media_type, body):
+    """Recognize plain-text OpenAPI files without parsing YAML or following references."""
+    if media_type not in {"text/plain", "application/octet-stream"}:
+        return False
+    if not urlsplit(url).path.lower().endswith((".yaml", ".yml")):
+        return False
+    for line in body[:4096].removeprefix(b"\xef\xbb\xbf").splitlines():
+        if not line.strip() or line.lstrip().startswith(b"#") or line.strip() == b"---":
+            continue
+        return bool(re.fullmatch(rb"""(?:openapi|swagger)\s*:\s*(["']?)\d+\.\d+(?:\.\d+)?\1\s*(?:#.*)?""", line))
+    return False
+
+
 class PublicRdfFetcher:
     def __init__(self, max_bytes=4_000_000, timeout=10, url_policy=None):
         self.url_policy = url_policy
@@ -106,7 +120,7 @@ class PublicRdfFetcher:
             self.url_policy(url)
         return bounded_http_request(url, headers, max_bytes=self.max_bytes, timeout=self.timeout)
 
-    def get(self, resource):
+    def get(self, resource, *, allow_redirects=True):
         url = document_url(resource)
         self.used.add(url)
         cached = self.cache.get(url)
@@ -124,6 +138,8 @@ class PublicRdfFetcher:
                 status, raw_headers, body = self._read(target, headers)
                 response_headers = {k.lower(): v for k, v in raw_headers.items()}
                 if status in {301, 302, 303, 307, 308}:
+                    if not allow_redirects:
+                        raise FetchError("Public metadata verification requires the exact document URL.")
                     target = document_url(urljoin(target, response_headers.get("location", "")))
                     if not response_headers.get("location"):
                         raise FetchError("Redirect without a location.")
@@ -135,7 +151,8 @@ class PublicRdfFetcher:
                     raise FetchError(f"Public read returned HTTP {status}.", status_code=status if status in {401, 403, 404, 429} else 502)
                 # Turtle/N-Triples parsers do not resolve remote contexts or imports.
                 media_type = response_headers.get("content-type", "").split(";", 1)[0].strip().lower()
-                if media_type not in {"text/turtle", "application/n-triples", "text/plain", "application/octet-stream"}:
+                if (media_type not in {"text/turtle", "application/n-triples", "text/plain", "application/octet-stream"}
+                        or _openapi_yaml(target, media_type, body)):
                     raise FetchError("Expected a Turtle or N-Triples document.", kind="non-rdf", status_code=415)
                 try:
                     graph = Graph().parse(data=body, publicID=target, format="nt" if media_type == "application/n-triples" else "turtle")
