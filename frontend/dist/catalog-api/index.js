@@ -6007,13 +6007,6 @@ function _postDocument() {
   });
   return _postDocument.apply(this, arguments);
 }
-function isElementDistribution(value) {
-  try {
-    return /\/(?:restricted\/element-iot\/|public\/(?:element-iot\/|sensor_|fetch-data-bicycle\/bicycle_))/i.test(decodeURIComponent(new URL(value).pathname));
-  } catch (_unused) {
-    return false;
-  }
-}
 function requestDatasetRead(_ref3) {
   var {
     session,
@@ -6025,7 +6018,6 @@ function requestDatasetRead(_ref3) {
   return sendAccessRequest({
     session,
     message,
-    readOnly: true,
     dataset: _objectSpread2(_objectSpread2({}, dataset), {}, {
       webid: dataset.creatorWebId,
       access_url_dataset: dataset.distributionUrl
@@ -6042,33 +6034,28 @@ function _sendAccessRequest() {
       dataset,
       userName = '',
       userEmail = '',
-      message,
-      readOnly = false
+      message
     } = _ref4;
     if (!session.info.isLoggedIn || !session.info.webId) throw new Error('Please sign in with Solid to request access.');
     if (!(message !== null && message !== void 0 && message.trim())) throw new Error('Please provide a reason for your request.');
     var webId = session.info.webId,
       fetch = freshFetch(session.fetch);
     var owner = httpUrl(dataset.webid);
-    var singleFile = readOnly || isElementDistribution(dataset.access_url_dataset);
-    if (singleFile && (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset || dataset.is_public || owner === webId || dataset.distribution_access_type === 'access')) {
+    if (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset || dataset.is_public || owner === webId || dataset.distribution_access_type === 'access') {
       throw new Error('A restricted catalog distribution owned by another WebID is required.');
     }
     var [receiptContainer, ownerInbox] = yield Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
     yield ensureReceiptContainer(receiptContainer, webId, fetch);
     var requestId = globalThis.crypto.randomUUID(),
       createdAt = new Date().toISOString();
-    var urls = _objectSpread2({
+    var urls = {
       requesterWebId: webId,
       ownerWebId: owner,
       catalogDatasetUrl: dataset.datasetUrl,
       catalogUrl: dataset.catalogUrl,
-      datasetAccessUrl: dataset.access_url_dataset
-    }, singleFile ? {
+      datasetAccessUrl: dataset.access_url_dataset,
       requestedMode: 'http://www.w3.org/ns/auth/acl#Read'
-    } : {
-      datasetSemanticModelUrl: dataset.access_url_semantic_model
-    });
+    };
     var literals = {
       requestId,
       createdAt,
@@ -6104,7 +6091,7 @@ function _sendAccessRequest() {
     }();
     var requestResourceUrl;
     try {
-      var request = buildThing(ownerInbox + '#request', singleFile ? 'DatasetReadRequest' : 'AccessRequest', _objectSpread2(_objectSpread2({}, literals), {}, {
+      var request = buildThing(ownerInbox + '#request', 'DatasetReadRequest', _objectSpread2(_objectSpread2({}, literals), {}, {
         status: 'pending'
       }), urls);
       requestResourceUrl = yield postDocument(ownerInbox, setThing(createSolidDataset(), request), 'access-request-' + requestId, fetch);

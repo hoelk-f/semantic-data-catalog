@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { resolveRequestState, readAccessRequestState } from './accessRequestState';
+import { isElementDistribution, resolveRequestState, readAccessRequestState } from './accessRequestState';
 const webId='https://pod.example/bob/profile/card#me';
 const dataset={datasetUrl:'https://pod.example/alice/catalog/ds/trees.ttl#it',webid:'https://pod.example/alice/profile/card#me',access_url_dataset:'https://pod.example/alice/trees.csv',identifier:'trees'};
 const base={requesterWebId:webId,ownerWebId:dataset.webid,datasetUrl:dataset.datasetUrl,dataUrl:dataset.access_url_dataset};
@@ -25,4 +25,9 @@ test('legacy markers and incomplete delivery never become a permanent pending lo
 test('a network error yields unknown without removing legacy state or logging out',async()=>{
  const storage={getItem:()=> 'pending',removeItem:jest.fn()},session={info:{webId},fetch:jest.fn(async()=>{throw Error('network')})};
  expect((await readAccessRequestState({session,dataset,storage})).status).toBe('unknown');expect(storage.removeItem).not.toHaveBeenCalled();
+});
+
+test('live ELEMENT resources require an individual read request', () => {
+  expect(isElementDistribution('https://pod.example/udp/live/element-iot/id.json')).toBe(true);
+  expect(isElementDistribution('https://pod.example/udp/archive/element-iot/id.json')).toBe(false);
 });

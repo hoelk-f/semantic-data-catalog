@@ -162,34 +162,32 @@ async function postDocument(inbox, document, slug, fetch) {
 // Older managers grant broad access for AccessRequest. Use a distinct type
 // for single-file grants, so old clients cannot approve them accidentally.
 export function isElementDistribution(value) {
-  try { return /\/(?:restricted\/element-iot\/|public\/(?:element-iot\/|sensor_|fetch-data-bicycle\/bicycle_))/i.test(decodeURIComponent(new URL(value).pathname)); }
+  try { return /\/(?:(?:restricted|live)\/element-iot\/|public\/(?:element-iot\/|sensor_|fetch-data-bicycle\/bicycle_))/i.test(decodeURIComponent(new URL(value).pathname)); }
   catch { return false; }
 }
 
 export function requestDatasetRead({ session, dataset, message }) {
   // Accept a result of discoverRestrictedDatasets. The logged-in WebID is
   // always the grantee, never a separate identifier supplied by a caller.
-  return sendAccessRequest({ session, message, readOnly: true, dataset: {
+  return sendAccessRequest({ session, message, dataset: {
     ...dataset, webid: dataset.creatorWebId, access_url_dataset: dataset.distributionUrl,
   } });
 }
 
-export async function sendAccessRequest({ session, dataset, userName = '', userEmail = '', message, readOnly = false }) {
+export async function sendAccessRequest({ session, dataset, userName = '', userEmail = '', message }) {
   if (!session.info.isLoggedIn || !session.info.webId) throw new Error('Please sign in with Solid to request access.');
   if (!message?.trim()) throw new Error('Please provide a reason for your request.');
   const webId = session.info.webId, fetch = freshFetch(session.fetch);
   const owner = httpUrl(dataset.webid);
-  const singleFile = readOnly || isElementDistribution(dataset.access_url_dataset);
-  if (singleFile && (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset ||
-      dataset.is_public || owner === webId || dataset.distribution_access_type === 'access')) {
+  if (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset ||
+      dataset.is_public || owner === webId || dataset.distribution_access_type === 'access') {
     throw new Error('A restricted catalog distribution owned by another WebID is required.');
   }
   const [receiptContainer, ownerInbox] = await Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
   await ensureReceiptContainer(receiptContainer, webId, fetch);
   const requestId = globalThis.crypto.randomUUID(), createdAt = new Date().toISOString();
   const urls = { requesterWebId: webId, ownerWebId: owner, catalogDatasetUrl: dataset.datasetUrl,
-    catalogUrl: dataset.catalogUrl, datasetAccessUrl: dataset.access_url_dataset, ...(singleFile ? { requestedMode: 'http://www.w3.org/ns/auth/acl#Read' }
-      : { datasetSemanticModelUrl: dataset.access_url_semantic_model }) };
+    catalogUrl: dataset.catalogUrl, datasetAccessUrl: dataset.access_url_dataset, requestedMode: 'http://www.w3.org/ns/auth/acl#Read' };
   const literals = { requestId, createdAt, requesterName: userName, requesterEmail: userEmail,
     datasetIdentifier: dataset.identifier || '', datasetTitle: dataset.title || '', message: message.trim() };
   // Store outgoing status separately from the appendable inbox so other senders cannot forge pending receipts.
@@ -206,7 +204,7 @@ export async function sendAccessRequest({ session, dataset, userName = '', userE
   };
   let requestResourceUrl;
   try {
-    const request = buildThing(ownerInbox + '#request', singleFile ? 'DatasetReadRequest' : 'AccessRequest', { ...literals, status: 'pending' }, urls);
+    const request = buildThing(ownerInbox + '#request', 'DatasetReadRequest', { ...literals, status: 'pending' }, urls);
     requestResourceUrl = await postDocument(ownerInbox, setThing(createSolidDataset(), request), 'access-request-' + requestId, fetch);
   } catch (error) {
     try { await persist(error.rejected ? 'failed' : 'unknown'); } catch { /* Sending remains explicitly unconfirmed. */ }
