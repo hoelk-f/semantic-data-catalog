@@ -46,6 +46,11 @@ const enToDe = {
   "Access was updated, but the decision could not be delivered. Use Resend decision.": "Der Zugriff wurde aktualisiert, aber die Entscheidung konnte nicht zugestellt werden. Bitte erneut zustellen.",
   "Decision delivery failed. You can retry without changing access permissions.": "Die Zustellung ist fehlgeschlagen. Du kannst sie wiederholen, ohne die Zugriffsrechte erneut zu ändern.",
 
+  "Explorer field model (optional)": "Feldmodell für den Explorer (optional)",
+  "Confirm file permissions": "Dateirechte bestätigen",
+  "New file": "Neue Datei",
+  "Access requests cover downloadable files only. Contact the publisher for access to this service.": "Zugriffsanfragen gelten nur für herunterladbare Dateien. Für den Zugang zu diesem Dienst wende dich bitte an den Herausgeber.",
+  "The dataset was saved, but the uploaded field model is not public. Share it in your Pod so others can read it:": "Der Datensatz wurde gespeichert, das hochgeladene Feldmodell ist aber nicht öffentlich. Gib es im Pod frei, damit andere es lesen können:",
   "Field selection (optional)": "Feldauswahl (optional)",
   "Source": "Quelle",
   "Invalid observation history index.": "Das Verzeichnis der Messwerthistorien ist ungültig.",

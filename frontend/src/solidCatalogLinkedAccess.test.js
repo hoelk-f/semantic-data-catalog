@@ -10,6 +10,7 @@ jest.mock("@inrupt/solid-client", () => ({
   getResourceAcl: resource => ({ url: resource.url, access: resource.access }),
   setPublicResourceAccess: (acl, access) => ({ ...acl, access }),
   getPublicResourceAccess: acl => acl.access,
+  getPublicDefaultAccess: acl => acl.access,
   saveAclFor: (...args) => mockSaveAclFor(...args),
 }));
 jest.mock("./profileRdf", () => ({
@@ -94,20 +95,32 @@ test.each([schema, "urn:example:activity-schema"])(
       { fetch: session.fetch }
     );
     expect(mockGetResourceInfoWithAcl.mock.calls.map(([url]) => url)).toEqual([
-      datasetDoc, dataUrl, dataUrl, catalogDoc,
+      dataUrl, dataUrl, datasetDoc, catalogDoc,
     ]);
     expect(session.fetch.mock.calls.every(([url]) => url.startsWith(root))).toBe(true);
   }
 );
 
-test("a local model still receives the dataset's restricted access", async () => {
+test("a shared local schema keeps its own visibility across both access transitions", async () => {
   const model = root + "models/activity.ttl";
-  await updateDataset(session, input({ access_url_semantic_model: model }));
-  expect(mockSaveAclFor).toHaveBeenCalledWith(
-    expect.objectContaining({ url: model }),
-    expect.objectContaining({ access: privateAccess }),
-    { fetch: session.fetch }
-  );
+  for (const is_public of [false, true]) {
+    await updateDataset(session, input({ access_url_semantic_model: model, is_public }));
+  }
+  expect(mockGetResourceInfoWithAcl.mock.calls.map(([url]) => url)).not.toContain(model);
+});
+
+test.each(["403", "timeout"])("the form never records restricted access on ACL error %s", async message => {
+  mockSaveAclFor.mockRejectedValueOnce(new Error(message));
+  const form = input({ strict_restricted_acl: false });
+  await expect(updateDataset(session, form)).rejects.toThrow(dataUrl);
+  expect(mockSaveProfileDocument).not.toHaveBeenCalled();
+  await expect(updateDataset(session, form)).resolves.toBeUndefined();
+});
+
+test("a public update conflict never opens the file", async () => {
+  mockSaveProfileDocument.mockRejectedValueOnce(new Error("412"));
+  await expect(updateDataset(session, input({ is_public: true }))).rejects.toThrow("412");
+  expect(mockSaveAclFor).not.toHaveBeenCalled();
 });
 
 test("external data remains rejected even if the same URL is used as the schema", async () => {
@@ -118,10 +131,10 @@ test("external data remains rejected even if the same URL is used as the schema"
 
 
 test("reports failed metadata publication instead of linking an invisible dataset", async () => {
-  mockSaveAclFor.mockRejectedValueOnce(new Error("ACL update denied"));
+  mockSaveAclFor.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("ACL update denied"));
   await expect(updateDataset(session, input())).rejects.toThrow("ACL update denied");
   expect(mockSaveProfileDocument).toHaveBeenCalledTimes(1);
-  expect(mockGetResourceInfoWithAcl.mock.calls.map(([url]) => url)).toEqual([datasetDoc]);
+  expect(mockGetResourceInfoWithAcl.mock.calls.map(([url]) => url)).toEqual([dataUrl, dataUrl, datasetDoc]);
   expect(session.fetch.mock.calls.some(([url]) => url === catalogDoc)).toBe(false);
 });
 
@@ -157,4 +170,32 @@ test("editing a dataset retains its field model across two saves and keeps the f
     expect(getUrlAll(getThing(doc, datasetDoc + "#dist"), predicate)).toEqual([schema]);
   }
   expect(mockGetResourceInfoWithAcl.mock.calls.flat()).not.toContain(model);
+});
+
+test("the browser writer adds and replaces the selected field model without touching profiles or schemas", async () => {
+  const predicate = "http://purl.org/dc/terms/conformsTo";
+  const alias = "https://example.org/profile";
+  const first = root + "public/semantic/v1/first.ttl";
+  const next = root + "public/semantic/v1/activity.ttl";
+  storedRecord = `<#it> a <http://www.w3.org/ns/dcat#Dataset> ; <${predicate}> <${alias}> .`;
+  await updateDataset(session, input({ fieldModelUrl: first }));
+  await updateDataset(session, input({ fieldModelUrl: next, replacesFieldModelUrl: first }));
+  const document = mockSaveProfileDocument.mock.calls[1][2];
+  expect(getUrlAll(getThing(document, datasetDoc + "#it"), predicate).sort()).toEqual([alias, next].sort());
+  expect(getUrlAll(getThing(document, datasetDoc + "#dist"), predicate)).toEqual([schema]);
+  await expect(updateDataset(session, input({ fieldModelUrl: "https://elsewhere.org/public/semantic/v1/activity.ttl" }))).rejects.toThrow("field model");
+  expect(mockSaveProfileDocument).toHaveBeenCalledTimes(2);
+});
+
+test("restricted uploads cannot enter a folder with public defaults", async () => {
+  const folder = root + "public/";
+  mockGetResourceInfoWithAcl.mockResolvedValueOnce({url: folder, access: {...privateAccess, read: true}});
+  await expect(require("./solidCatalog").assertRestrictedUploadFolder(session, folder)).rejects.toThrow("inherited public");
+  expect(mockSaveAclFor).not.toHaveBeenCalled();
+});
+
+test("public API refuses to expand access for an unrelated record before any ACL write", async () => {
+  await expect(updateDataset(session, input({is_public: true, strict_public_acl: true}))).rejects.toThrow("does not match");
+  expect(mockSaveAclFor).not.toHaveBeenCalled();
+  expect(mockSaveProfileDocument).not.toHaveBeenCalled();
 });

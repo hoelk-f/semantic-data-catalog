@@ -1,7 +1,7 @@
 import { fetchCatalogResource } from '../catalogFetch';
 import { ACCESS_LABELS, OPEN_DATASET_CHECK_INTERVAL } from "../catalogAccess";
 import useCatalogAccess from "../useCatalogAccess";
-import { readAccessRequestState } from "../accessRequestState";
+import { isRequestableDataset, readAccessRequestState } from "../accessRequestState";
 import {CatalogMetadataDetails} from "./CatalogMetadata";
 import {datasetThemes} from "../catalogView";
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
@@ -317,7 +317,10 @@ const DatasetDetailModal = ({
   const datasetActionIsDownload = datasetLinkType === "download";
   const modelActionIsDownload = modelPresentation.action === "download";
   const hasUserAccess = dataset.is_public || canAccessDataset;
-  const canRequestAccess = !isSeries && !dataset.is_public && !hasUserAccess && Boolean(dataset.webid) && Boolean(sessionWebId || onLogin);
+  const canRequestAccess = !isSeries && !hasUserAccess && isRequestableDataset(dataset, sessionWebId || "") && Boolean(sessionWebId || onLogin);
+  // Requests cover downloadable files only. Explain why a service offers no button.
+  const serviceWithoutRequest = !isSeries && !hasUserAccess && dataset.distribution_access_type === "access" &&
+    Boolean(dataset.webid) && dataset.webid !== sessionWebId;
   const requestButtonDisabled = Boolean(sessionWebId) && requestState.status === "loading";
   const requestStatusMessage = {
     loading: "Checking request status...",
@@ -543,6 +546,11 @@ const DatasetDetailModal = ({
             </div>
 
             <div className="modal-body dataset-detail-body">
+              {serviceWithoutRequest && (
+                <div className="dataset-request-status" role="status">
+                  <span>Access requests cover downloadable files only. Contact the publisher for access to this service.</span>
+                </div>
+              )}
               {!isSeries && !dataset.is_public && dataset.webid !== sessionWebId && requestStatusMessage && (
                 <div id={requestStatusId} className="dataset-request-status" role="status">
                   <span>{requestStatusMessage}</span>

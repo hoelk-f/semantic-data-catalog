@@ -6,12 +6,13 @@ import { session } from '../solidSession';
 import { I18nProvider, applyDocumentTranslations } from '../i18n';
 
 jest.mock('../solidSession', () => ({ session: { info: { isLoggedIn: true, webId: 'https://pod.example/bob/profile/card#me' }, fetch: jest.fn() } }));
-jest.mock('../accessRequestState', () => ({ readAccessRequestState: jest.fn() }));
+jest.mock('../accessRequestState', () => ({ ...jest.requireActual('../accessRequestState'), readAccessRequestState: jest.fn() }));
 jest.mock('@inrupt/solid-client', () => ({ getSolidDataset: async () => ({}), getThing: () => null, getThingAll: () => [] }));
 jest.mock('./RDFGraph', () => () => null);
 jest.mock('./RequestDatasetModal', () => () => <div data-testid="request-form" />);
 jest.mock('./RequestSuccessModal', () => () => null);
 const dataset = { identifier: 'weather', title: 'Weather', webid: 'https://pod.example/alice/profile/card#me',
+ datasetUrl: 'https://pod.example/alice/catalog/ds/weather.ttl#it',
  is_public: false, access_url_dataset: 'https://pod.example/alice/weather.csv' };
 let host, root;
 const button = () => host.querySelector('.dataset-detail-request-button');

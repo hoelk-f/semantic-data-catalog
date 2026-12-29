@@ -231,6 +231,22 @@ function assertProfileDistributions(distributions) {
   }
 }
 
+// A file schema belongs to a Distribution. The optional Explorer model describes
+// the fields of the Dataset and is resolved only within its own public model area.
+function isFieldModelUrl(url, datasetUrl) {
+  try {
+    var prefix = new URL("../../public/semantic/v1/", datasetUrl).href;
+    return url.startsWith(prefix) && new URL(url).href === url && /^[a-z0-9][a-z0-9-]{0,160}\.ttl$/.test(url.slice(prefix.length));
+  } catch (_unused) {
+    return false;
+  }
+}
+function assertFieldModelUrl(url, datasetUrl) {
+  if (url && !isFieldModelUrl(url, datasetUrl)) {
+    throw new Error("Use a Turtle field model in this Pod under /public/semantic/v1/<name>.ttl.");
+  }
+}
+
 // API descriptions remain readable for compatibility, but are not part of the
 // proposed SolidDCAT base profile. Keep this extension out of the catalog UI
 // and disable its writer until an explicit profile extension is adopted.
@@ -4762,8 +4778,20 @@ var buildDatasetResource = function buildDatasetResource(datasetDocUrl, input) {
   }
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCAT.contactPoint);
   datasetThing = applyDatasetThemes(datasetThing, input, toThemeIri, previous);
-  // This form edits distribution schemas. Keep dataset-level dct:conformsTo
-  // on the existing RDF subject, even if an older client omitted it from input.
+  // Update only the explicitly selected model. Preserve other profiles and aliases.
+  if (input.fieldModelUrl != null) {
+    var model = input.fieldModelUrl.trim();
+    var previousModel = input.replacesFieldModelUrl;
+    assertFieldModelUrl(model, datasetDocUrl);
+    assertFieldModelUrl(previousModel, datasetDocUrl);
+    if (previousModel && model !== previousModel) {
+      if (!solidClient.getUrlAll(datasetThing, vocabCommonRdf.DCTERMS.conformsTo).includes(previousModel)) {
+        throw new Error("The field model changed. Reload the dataset before editing.");
+      }
+      datasetThing = solidClient.removeUrl(datasetThing, vocabCommonRdf.DCTERMS.conformsTo, previousModel);
+    }
+    if (model) datasetThing = solidClient.addUrl(datasetThing, vocabCommonRdf.DCTERMS.conformsTo, model);
+  }
   datasetThing = solidClient.removeAll(datasetThing, LEGACY_DCAT_CONFORMS_TO);
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCTERMS.accessRights);
   datasetThing = solidClient.setStringNoLocale(datasetThing, vocabCommonRdf.DCTERMS.accessRights, input.is_public ? "public" : "restricted");
@@ -4826,22 +4854,33 @@ var getAclTargetUrl = resourceUrl => {
   target.hash = "";
   return target.href;
 };
+
+// Validate a future public resource without changing any permission.
+var assertPublicResourceTarget = function assertPublicResourceTarget(session, resourceUrl) {
+  var _session$info7;
+  var {
+    podRoot = ""
+  } = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
+  if (!(session !== null && session !== void 0 && (_session$info7 = session.info) !== null && _session$info7 !== void 0 && _session$info7.webId) || typeof session.fetch !== "function") {
+    throw new Error("An authenticated Solid session is required.");
+  }
+  if (!isLocalPodResource(session.info.webId, resourceUrl, podRoot)) {
+    throw new Error("Public programmatic datasets must use a resource in the owner's Pod.");
+  }
+  var aclTargetUrl = getAclTargetUrl(resourceUrl);
+  if (new URL(aclTargetUrl).pathname.endsWith("/")) {
+    throw new Error("Public programmatic datasets must use a non-container resource.");
+  }
+  return aclTargetUrl;
+};
 var ensurePublicReadOnlyResourceAccess = /*#__PURE__*/function () {
   var _ref31 = _asyncToGenerator(function* (session, resourceUrl) {
-    var _session$info7;
     var {
       podRoot = ""
     } = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
-    if (!(session !== null && session !== void 0 && (_session$info7 = session.info) !== null && _session$info7 !== void 0 && _session$info7.webId) || typeof session.fetch !== "function") {
-      throw new Error("An authenticated Solid session is required.");
-    }
-    if (!isLocalPodResource(session.info.webId, resourceUrl, podRoot)) {
-      throw new Error("Public programmatic datasets must use a resource in the owner's Pod.");
-    }
-    var aclTargetUrl = getAclTargetUrl(resourceUrl);
-    if (new URL(aclTargetUrl).pathname.endsWith("/")) {
-      throw new Error("Public programmatic datasets must use a non-container resource.");
-    }
+    var aclTargetUrl = assertPublicResourceTarget(session, resourceUrl, {
+      podRoot
+    });
     yield setPublicReadAccess(aclTargetUrl, session.fetch, true);
     var {
       resourceAcl
@@ -4883,41 +4922,31 @@ var ensureRestrictedResourceAccess = /*#__PURE__*/function () {
 }();
 var syncLinkedResourceAccess = /*#__PURE__*/function () {
   var _ref33 = _asyncToGenerator(function* (session, input) {
-    var distributions = profileDistributions(input);
-    var downloadUrls = new Set(distributions.map(item => item.downloadURL).filter(Boolean));
-    var urls = [...new Set([...downloadUrls, ...distributions.flatMap(item => item.conformsTo)])];
-    for (var url of urls) {
+    // Models can be shared across many records. Only data downloads are in scope.
+    var downloads = new Set(profileDistributions(input).map(item => item.downloadURL).filter(Boolean));
+    var checked = [];
+    for (var url of downloads) {
       var _session$info9;
       if (!isLocalPodResource(session === null || session === void 0 || (_session$info9 = session.info) === null || _session$info9 === void 0 ? void 0 : _session$info9.webId, url, input.podRoot)) {
-        // External schema references describe local data; their ACL is not ours to change.
-        // Restricted downloads must still be in the owner's Pod, even when also used as a model.
-        if (downloadUrls.has(url) && input.strict_restricted_acl && !input.is_public) {
-          throw new Error("Restricted linked resource is outside the owner's Pod: ".concat(url));
+        if (!input.is_public || input.strict_public_acl) {
+          throw new Error("Linked resource is outside the owner's Pod: ".concat(url));
         }
         continue;
       }
+      var ensure = input.is_public ? ensurePublicReadOnlyResourceAccess : ensureRestrictedResourceAccess;
       try {
-        if (input.strict_restricted_acl && !input.is_public) {
-          yield ensureRestrictedResourceAccess(session, url, {
-            podRoot: input.podRoot
-          });
-        } else if (input.strict_public_acl && input.is_public) {
-          yield ensurePublicReadOnlyResourceAccess(session, url, {
-            podRoot: input.podRoot
-          });
-        } else {
-          yield setPublicReadAccess(url, session.fetch, Boolean(input.is_public));
-        }
-      } catch (err) {
-        console.warn("Failed to sync linked resource ACL for", url, err);
-        if (input.is_public || input.strict_restricted_acl || input.strict_public_acl) {
-          var accessLabel = input.is_public ? "public" : "restricted";
-          throw new Error("Failed to make linked resource ".concat(accessLabel, ": ").concat(url));
-        }
+        yield ensure(session, url, {
+          podRoot: input.podRoot
+        });
+        checked.push(url);
+      } catch (cause) {
+        var mode = input.is_public ? "public" : "restricted";
+        var progress = checked.length ? " Already verified as ".concat(mode, ": ").concat(checked.join(", "), ".") : "";
+        throw new Error("Could not verify ".concat(mode, " access to ").concat(url, ". ").concat(cause.message).concat(progress));
       }
     }
   });
-  return function syncLinkedResourceAccess(_x68, _x69) {
+  return function syncLinkedResourceAccess(_x73, _x74) {
     return _ref33.apply(this, arguments);
   };
 }();
@@ -4953,7 +4982,7 @@ var readExistingMetadata = /*#__PURE__*/function () {
       throw error;
     }
   });
-  return function readExistingMetadata(_x70, _x71) {
+  return function readExistingMetadata(_x75, _x76) {
     return _ref34.apply(this, arguments);
   };
 }();
@@ -5001,7 +5030,11 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       throw error;
     }
     var document = previous || solidClient.createSolidDataset();
-    var datasetThing = buildDatasetResource(datasetDocUrl, input, solidClient.getThing(document, "".concat(datasetDocUrl, "#it")));
+    var existing = solidClient.getThing(document, "".concat(datasetDocUrl, "#it"));
+    if (previous && input.strict_public_acl && (!existing || !solidClient.getUrlAll(existing, vocabCommonRdf.RDF.type).includes(vocabCommonRdf.DCAT.Dataset) || solidClient.getStringNoLocale(existing, vocabCommonRdf.DCTERMS.identifier) !== input.identifier || solidClient.getUrlAll(existing, vocabCommonRdf.DCTERMS.creator).some(owner => owner !== session.info.webId))) {
+      throw new Error("The catalog entry does not match the dataset or its owner.");
+    }
+    var datasetThing = buildDatasetResource(datasetDocUrl, input, existing);
     var publisher = buildPublisherThing(input);
     if (publisher) document = solidClient.setThing(document, publisher);
     var contact = buildContactThing(datasetDocUrl, input);
@@ -5020,7 +5053,7 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareDatasetDocument(_x72, _x73, _x74) {
+  return function prepareDatasetDocument(_x77, _x78, _x79) {
     return _ref35.apply(this, arguments);
   };
 }();
@@ -5033,17 +5066,20 @@ var writeDatasetDocument = /*#__PURE__*/function () {
     } = options.prepared || (yield prepareDatasetDocument(session, datasetDocUrl, input, options));
     // Editing must never open an existing private record as a side effect.
     if (previous) yield assertPublicMetadata(datasetDocUrl);
+    // Tighten first. On metadata conflict keep the file protected. Broaden only
+    // after the conditional record write and public record verification succeed.
+    if (!input.is_public) yield syncLinkedResourceAccess(session, input);
     yield saveProfileDocument(datasetDocUrl, previous, document, session.fetch);
     try {
       yield makePublicReadable(datasetDocUrl, session.fetch);
       yield assertPublicMetadata(datasetDocUrl);
-      yield syncLinkedResourceAccess(session, input);
+      if (input.is_public) yield syncLinkedResourceAccess(session, input);
     } catch (error) {
       if (!previous) error.catalogDatasetCreated = true;
       throw error;
     }
   });
-  return function writeDatasetDocument(_x75, _x76, _x77) {
+  return function writeDatasetDocument(_x80, _x81, _x82) {
     return _ref36.apply(this, arguments);
   };
 }();
@@ -5072,7 +5108,7 @@ var updateCatalogDatasets = /*#__PURE__*/function () {
     });
     if (!remove) yield makePublicReadable(catalogDocUrl, session.fetch);
   });
-  return function updateCatalogDatasets(_x91, _x92, _x93) {
+  return function updateCatalogDatasets(_x96, _x97, _x98) {
     return _ref42.apply(this, arguments);
   };
 }();
@@ -5108,7 +5144,7 @@ var validateDatasetCreation = /*#__PURE__*/function () {
       prepared
     };
   });
-  return function validateDatasetCreation(_x100, _x101) {
+  return function validateDatasetCreation(_x105, _x106) {
     return _ref45.apply(this, arguments);
   };
 }();
@@ -5145,7 +5181,7 @@ var createDataset = /*#__PURE__*/function () {
       recordUrl: datasetDocUrl
     };
   });
-  return function createDataset(_x102, _x103) {
+  return function createDataset(_x107, _x108) {
     return _ref46.apply(this, arguments);
   };
 }();
@@ -5164,7 +5200,7 @@ var updateDataset = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function updateDataset(_x106, _x107) {
+  return function updateDataset(_x111, _x112) {
     return _ref48.apply(this, arguments);
   };
 }();
@@ -5195,7 +5231,7 @@ var unlinkFromParentSeries = /*#__PURE__*/function () {
       if (_ret2 === 0) continue;
     }
   });
-  return function unlinkFromParentSeries(_x110, _x111, _x112) {
+  return function unlinkFromParentSeries(_x115, _x116, _x117) {
     return _ref50.apply(this, arguments);
   };
 }();
@@ -5229,7 +5265,7 @@ var deleteDatasetEntry = /*#__PURE__*/function () {
       clearCache();
     }
   });
-  return function deleteDatasetEntry(_x116, _x117, _x118) {
+  return function deleteDatasetEntry(_x121, _x122, _x123) {
     return _ref52.apply(this, arguments);
   };
 }();
@@ -5289,7 +5325,7 @@ var saveDataService = /*#__PURE__*/function () {
       recordUrl: docUrl
     };
   });
-  return function saveDataService(_x120, _x121) {
+  return function saveDataService(_x125, _x126) {
     return _ref54.apply(this, arguments);
   };
 }();
@@ -5312,7 +5348,7 @@ var removeDataService = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function removeDataService(_x122, _x123) {
+  return function removeDataService(_x127, _x128) {
     return _ref55.apply(this, arguments);
   };
 }();
@@ -5467,6 +5503,8 @@ function normalizeRestrictedDatasetInput(session) {
     contact_url: normalizeContactUrl(explicitContactUrl),
     access_url_dataset: distributionUrl,
     distributions: input.distributions,
+    fieldModelUrl: input.fieldModelUrl,
+    replacesFieldModelUrl: input.replacesFieldModelUrl,
     semanticModels: input.conformsTo || input.semanticModels || [],
     access_url_semantic_model: String(input.semanticModelUrl || input.access_url_semantic_model || ((_input$conformsTo = input.conformsTo) === null || _input$conformsTo === void 0 ? void 0 : _input$conformsTo[0]) || ((_input$semanticModels = input.semanticModels) === null || _input$semanticModels === void 0 ? void 0 : _input$semanticModels[0]) || ((_primary$conformsTo = primary.conformsTo) === null || _primary$conformsTo === void 0 ? void 0 : _primary$conformsTo[0]) || "").trim(),
     file_format: String(input.mediaType || input.file_format || primary.mediaType || "").trim(),
@@ -5586,27 +5624,27 @@ function _ensurePublicCatalogReadiness() {
   });
   return _ensurePublicCatalogReadiness.apply(this, arguments);
 }
-var prepareDistributionAccess = /*#__PURE__*/function () {
+var distributionResources = input => new Set(profileDistributions(input).map(item => item.downloadURL));
+
+// Restricting before the record exists is safe: a failure leaves files protected.
+var restrictDistributionAccess = /*#__PURE__*/function () {
   var _ref2 = _asyncToGenerator(function* (session, input, podRoot) {
-    var ensureAccess = input.is_public ? ensurePublicReadOnlyResourceAccess : ensureRestrictedResourceAccess;
-    var root = new URL(podRoot);
-    var localModel = url => {
-      var target = new URL(url);
-      return target.origin === root.origin && target.pathname.startsWith(root.pathname);
-    };
-    var resources = new Set();
-    for (var distribution of profileDistributions(input)) {
-      resources.add(distribution.downloadURL);
-      distribution.conformsTo.filter(localModel).forEach(url => resources.add(url));
-    }
-    for (var url of resources) yield ensureAccess(session, url, {
+    for (var url of distributionResources(input)) yield ensureRestrictedResourceAccess(session, url, {
       podRoot
     });
   });
-  return function prepareDistributionAccess(_x4, _x5, _x6) {
+  return function restrictDistributionAccess(_x4, _x5, _x6) {
     return _ref2.apply(this, arguments);
   };
 }();
+
+// Never broaden access before the record exists. createDataset/updateDataset
+// open the files only after the conditional record write; check targets first.
+var checkPublicDistributionTargets = (session, input, podRoot) => {
+  for (var url of distributionResources(input)) assertPublicResourceTarget(session, url, {
+    podRoot
+  });
+};
 function publishPublicDataset(_x7) {
   return _publishPublicDataset.apply(this, arguments);
 }
@@ -5624,7 +5662,7 @@ function _publishPublicDataset() {
     if (!readiness.catalogConfigured) throw discoverableRegistryError();
     normalized.registryConfig = readiness.registryConfig;
     yield validateDatasetCreation(session, normalized);
-    yield prepareDistributionAccess(session, normalized, podRoot);
+    checkPublicDistributionTargets(session, normalized, podRoot);
     var created;
     try {
       created = yield createDataset(session, normalized);
@@ -5683,8 +5721,9 @@ function _updatePublicDataset() {
     });
     if (!readiness.catalogConfigured) throw discoverableRegistryError();
     normalized.registryConfig = readiness.registryConfig;
-    yield prepareDistributionAccess(session, normalized, podRoot);
+    checkPublicDistributionTargets(session, normalized, podRoot);
 
+    // updateDataset verifies the target and commits its revision before granting public read.
     // Updating an existing deterministic entry deliberately has no create-style
     // cleanup path. If a later verification fails, keep the existing metadata in
     // place so callers can retry or compensate without losing the Catalog entry.
@@ -5816,7 +5855,7 @@ function _publishRestrictedDataset() {
       normalized.registryConfig = registryConfig;
     }
     yield validateDatasetCreation(session, normalized);
-    yield prepareDistributionAccess(session, normalized, podRoot);
+    yield restrictDistributionAccess(session, normalized, podRoot);
     try {
       var created = yield createDataset(session, normalized);
       return _objectSpread2(_objectSpread2({}, created), {}, {
@@ -6026,6 +6065,19 @@ function requestDatasetRead(_ref3) {
     })
   });
 }
+
+// The request button and the request itself use the same conditions. A request
+// grants read access to one downloadable file; services need another channel.
+function isRequestableDataset(dataset) {
+  var webId = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : '';
+  var owner;
+  try {
+    owner = httpUrl(dataset === null || dataset === void 0 ? void 0 : dataset.webid);
+  } catch (_unused2) {
+    return false;
+  }
+  return Boolean(dataset.identifier && dataset.datasetUrl && dataset.access_url_dataset) && !dataset.is_public && owner !== webId && dataset.distribution_access_type !== 'access';
+}
 function sendAccessRequest(_x13) {
   return _sendAccessRequest.apply(this, arguments);
 }
@@ -6043,7 +6095,7 @@ function _sendAccessRequest() {
     var webId = session.info.webId,
       fetch = freshFetch(session.fetch);
     var owner = httpUrl(dataset.webid);
-    if (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset || dataset.is_public || owner === webId || dataset.distribution_access_type === 'access') {
+    if (!isRequestableDataset(dataset, webId)) {
       throw new Error('A restricted catalog distribution owned by another WebID is required.');
     }
     var [receiptContainer, ownerInbox] = yield Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
@@ -6100,7 +6152,7 @@ function _sendAccessRequest() {
     } catch (error) {
       try {
         yield persist(error.rejected ? 'failed' : 'unknown');
-      } catch (_unused6) {/* Sending remains explicitly unconfirmed. */}
+      } catch (_unused7) {/* Sending remains explicitly unconfirmed. */}
       throw error;
     }
     try {
@@ -6109,7 +6161,7 @@ function _sendAccessRequest() {
         status: 'pending',
         requestId
       };
-    } catch (_unused7) {
+    } catch (_unused8) {
       return {
         status: 'unknown',
         requestId

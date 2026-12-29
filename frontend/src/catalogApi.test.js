@@ -1,5 +1,6 @@
 import {
   assertCatalogDatasetDeletionTarget,
+  assertPublicResourceTarget,
   createDataset,
   validateDatasetCreation,
   deleteDatasetEntry,
@@ -29,6 +30,7 @@ jest.mock("./solidCatalog", () => ({
   assertCatalogDatasetDeletionTarget: jest.fn(
     (_podRoot, datasetUrl) => datasetUrl
   ),
+  assertPublicResourceTarget: jest.fn(),
   createDataset: jest.fn(),
   validateDatasetCreation: jest.fn(),
   deleteDatasetEntry: jest.fn(),
@@ -164,22 +166,26 @@ test.each([
   ).toThrow(/required/i);
 });
 
-test("publishes public metadata only after the distribution ACL is verified read-only", async () => {
+test("checks the distribution first and never opens it before the record exists", async () => {
   const result = await publishPublicDataset(session, publicInput);
   const datasetUrl =
     "https://pod.example/laura/catalog/ds/solid-tours-route-template-run-1.ttl#it";
   const recordUrl =
     "https://pod.example/laura/catalog/ds/solid-tours-route-template-run-1.ttl";
 
-  expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    1,
+  expect(assertPublicResourceTarget).toHaveBeenCalledWith(
     session,
     publicInput.distributionUrl,
     { podRoot: "https://pod.example/laura/" }
   );
-  expect(ensurePublicReadOnlyResourceAccess.mock.invocationCallOrder[0]).toBeLessThan(
+  expect(assertPublicResourceTarget.mock.invocationCallOrder[0]).toBeLessThan(
     createDataset.mock.invocationCallOrder[0]
   );
+  // createDataset opens the files after its conditional record write.
+  expect(ensurePublicReadOnlyResourceAccess).not.toHaveBeenCalledWith(
+    session, publicInput.distributionUrl, expect.anything()
+  );
+  expect(ensurePublicReadOnlyResourceAccess).toHaveBeenCalledTimes(3);
   expect(createDataset).toHaveBeenCalledWith(
     session,
     expect.objectContaining({
@@ -192,19 +198,19 @@ test("publishes public metadata only after the distribution ACL is verified read
     })
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    2,
+    1,
     session,
     datasetUrl,
     { podRoot: "https://pod.example/laura/" }
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    3,
+    2,
     session,
     recordUrl,
     { podRoot: "https://pod.example/laura/" }
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    4,
+    3,
     session,
     "https://pod.example/laura/catalog/cat.ttl",
     { podRoot: "https://pod.example/laura/" }
@@ -231,19 +237,27 @@ test("requires a configured research registry for every public publication", asy
   expect(createDataset).not.toHaveBeenCalled();
 });
 
-test("fails before catalog publication when public ACL verification fails", async () => {
-  ensurePublicReadOnlyResourceAccess.mockRejectedValueOnce(
-    new Error("ACL unavailable")
-  );
-  await expect(publishPublicDataset(session, publicInput)).rejects.toThrow(
-    "ACL unavailable"
-  );
+test("fails before catalog publication when the public target is invalid", async () => {
+  assertPublicResourceTarget.mockImplementationOnce(() => {
+    throw new Error("Public programmatic datasets must use a resource in the owner's Pod.");
+  });
+  await expect(publishPublicDataset(session, publicInput)).rejects.toThrow("owner's Pod");
   expect(createDataset).not.toHaveBeenCalled();
+  expect(ensurePublicReadOnlyResourceAccess).not.toHaveBeenCalled();
+});
+
+test("a rejected record write leaves every file closed", async () => {
+  createDataset.mockRejectedValueOnce(Object.assign(
+    new Error("A dataset with this identifier already exists."), { code: "dataset-already-exists" }
+  ));
+  await expect(publishPublicDataset(session, publicInput)).rejects.toThrow("already exists");
+  expect(ensurePublicReadOnlyResourceAccess).not.toHaveBeenCalled();
+  expect(ensureRestrictedResourceAccess).not.toHaveBeenCalled();
+  expect(deleteDatasetEntry).not.toHaveBeenCalled();
 });
 
 test("cleans public metadata when post-publication ACL verification fails", async () => {
   ensurePublicReadOnlyResourceAccess
-    .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new Error("dataset metadata ACL unavailable"));
 
   await expect(publishPublicDataset(session, publicInput)).rejects.toThrow(
@@ -287,13 +301,11 @@ test("updates an existing public dataset at its deterministic URL without recrea
     datasetUrl,
     publicInput.identifier
   );
-  expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    1,
-    session,
-    distributionUrl,
-    { podRoot }
+  expect(ensurePublicReadOnlyResourceAccess.mock.invocationCallOrder[0]).toBeGreaterThan(
+    updateDataset.mock.invocationCallOrder[0]
   );
-  expect(ensurePublicReadOnlyResourceAccess.mock.invocationCallOrder[0]).toBeLessThan(
+  expect(assertPublicResourceTarget).toHaveBeenCalledWith(session, distributionUrl, { podRoot });
+  expect(assertPublicResourceTarget.mock.invocationCallOrder[0]).toBeLessThan(
     updateDataset.mock.invocationCallOrder[0]
   );
   expect(updateDataset).toHaveBeenCalledWith(
@@ -311,19 +323,19 @@ test("updates an existing public dataset at its deterministic URL without recrea
     })
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    2,
+    1,
     session,
     datasetUrl,
     { podRoot }
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    3,
+    2,
     session,
     recordUrl,
     { podRoot }
   );
   expect(ensurePublicReadOnlyResourceAccess).toHaveBeenNthCalledWith(
-    4,
+    3,
     session,
     `${podRoot}catalog/cat.ttl`,
     { podRoot }
@@ -377,6 +389,7 @@ test("never deletes the existing entry when a public dataset update fails", asyn
   ).rejects.toThrow("catalog update failed");
 
   expect(updateDataset).toHaveBeenCalledTimes(1);
+  expect(ensurePublicReadOnlyResourceAccess).not.toHaveBeenCalled();
   expect(createDataset).not.toHaveBeenCalled();
   expect(deleteDatasetEntry).not.toHaveBeenCalled();
 });

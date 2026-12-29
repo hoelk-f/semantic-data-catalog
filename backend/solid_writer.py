@@ -550,6 +550,15 @@ def _build_dataset_graph(
     if theme:
         graph.add((dataset_ref, DCAT_THEME, URIRef(_theme_iri(theme))))
 
+    model_prefix = urljoin(_pod_root_from_web_id(owner_web_id), "public/semantic/v1/")
+    for key in ("fieldModelUrl", "replacesFieldModelUrl"):
+        model = payload.get(key)
+        if model and (not isinstance(model, str) or not re.fullmatch(
+                re.escape(model_prefix) + r"[a-z0-9][a-z0-9-]{0,160}\.ttl", model)):
+            raise CatalogLoadError("Use a Turtle field model in this Pod under /public/semantic/v1/<name>.ttl.", 400)
+    if payload.get("fieldModelUrl"):
+        graph.add((dataset_ref, DCTERMS_CONFORMS_TO, URIRef(payload["fieldModelUrl"])))
+
     supplied = payload.get("distributions") or [{
         "downloadURL": access_url if access_type == "download" else "",
         "accessURL": access_url if access_type == "access" else "",
@@ -690,7 +699,7 @@ def _verify_public_metadata(url: str) -> None:
 
 
 def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None,
-                           require_public_existing=False) -> bool:
+                           require_public_existing=False, replaces_field_model=None) -> bool:
     """POST new metadata or PATCH an existing document. Return True only for a new document."""
     existing, current_etag = _read_graph_with_etag(client, url)
     if etag is not None and current_etag != etag:
@@ -698,6 +707,8 @@ def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None,
         # conflict instead of replacing or recreating a concurrent revision.
         raise CatalogLoadError("The catalog changed while preparing the update.", 409)
     if existing is None:
+        if replaces_field_model:
+            raise CatalogLoadError("Cannot replace a missing field model.", 409)
         parent = urljoin(url, "./")
         slug = posixpath.basename(urlparse(url).path)
         response = client.request("POST", parent, headers={"Content-Type": "text/turtle", "Slug": slug}, data=turtle.encode("utf-8"))
@@ -714,10 +725,11 @@ def _write_metadata_turtle(client, url, turtle, *, create_only=False, etag=None,
     updated = _parse_metadata_turtle(turtle, url)
     dataset = URIRef(f"{url}#it")
     if (dataset, RDF.type, DCAT_DATASET) in updated:
-        # The API edits distribution schemas. Preserve the independent source
-        # models on the dataset without publishing them or changing their ACLs.
+        # Only the explicitly selected model can be replaced. Preserve every unrelated profile.
+        if replaces_field_model and (dataset, DCTERMS_CONFORMS_TO, URIRef(replaces_field_model)) not in existing:
+            raise CatalogLoadError("The field model changed. Reload the dataset before editing.", 409)
         for model in existing.objects(dataset, DCTERMS_CONFORMS_TO):
-            if isinstance(model, URIRef):
+            if isinstance(model, URIRef) and str(model) != replaces_field_model:
                 updated.add((dataset, DCTERMS_CONFORMS_TO, model))
     removed = set(existing) - set(updated)
     inserted = set(updated) - set(existing)
@@ -889,14 +901,9 @@ def _sync_linked_resource_access(
         return []
 
     warnings = []
-    linked_urls = [
-        str(payload.get("access_url_dataset") or "").strip(),
-        str(payload.get("access_url_semantic_model") or "").strip(),
-    ]
-    for distribution in payload.get("distributions") or []:
-        linked_urls.append(distribution.get("downloadURL") or "")
-        linked_urls.extend(distribution.get("conformsTo") or [])
-    linked_urls.extend(payload.get("conformsTo") or [])
+    # File schemas and field models can be shared by independent datasets.
+    distributions = payload.get("distributions") or [{"downloadURL": payload.get("access_url_dataset")}]
+    linked_urls = [distribution.get("downloadURL") for distribution in distributions]
     for linked_url in dict.fromkeys(url for url in linked_urls if url):
         if not _is_owner_pod_resource(owner_web_id, linked_url):
             continue
@@ -947,6 +954,7 @@ def create_dataset(payload: dict[str, Any], *, allow_acl_changes=True) -> dict[s
     created = _write_metadata_turtle(
         client, dataset_doc_url, dataset_turtle, create_only=not overwrite,
         require_public_existing=allow_acl_changes,
+        replaces_field_model=payload.get("replacesFieldModelUrl") if payload.get("fieldModelUrl") is not None else None,
     )
     if allow_acl_changes:
         if created:

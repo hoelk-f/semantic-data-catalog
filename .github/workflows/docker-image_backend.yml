@@ -5,7 +5,49 @@ on:
     branches: ["main"]
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build disposable test dependencies
+        run: |
+          docker build --tag local/fuseki-tests ./fuseki
+          docker build --tag local/catalog-tests -f - ./backend <<'DOCKER'
+          FROM python:3.11-slim-bookworm
+          WORKDIR /app
+          COPY requirements*.txt ./
+          RUN python -m pip install --no-cache-dir -r requirements-dev.txt
+          DOCKER
+      - name: Run backend tests against two isolated Fuseki stores
+        run: |
+          set -euo pipefail
+          docker network create --internal catalog-tests
+          cleanup() {
+            docker rm -f fuseki-a fuseki-b >/dev/null 2>&1 || true
+            docker network rm catalog-tests
+          }
+          trap cleanup EXIT
+          for name in fuseki-a fuseki-b; do
+            docker run --detach --network catalog-tests --name "$name" local/fuseki-tests
+          done
+          for name in fuseki-a fuseki-b; do
+            for attempt in {1..60}; do
+              if docker exec "$name" wget -q -O /dev/null 'http://localhost:3030/$/ping'; then break; fi
+              if [ "$attempt" -eq 60 ]; then docker logs "$name"; exit 1; fi
+              sleep 1
+            done
+          done
+          docker run --rm --network catalog-tests -v "$PWD/backend:/app:ro" \
+            -e SEARCH_TEST_FUSEKI_A=http://fuseki-a:3030/catalog \
+            -e SEARCH_TEST_FUSEKI_B=http://fuseki-b:3030/catalog \
+            local/catalog-tests python -B -m pytest -p no:cacheprovider -q tests
+
   build-and-push:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

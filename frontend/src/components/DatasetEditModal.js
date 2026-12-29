@@ -1,3 +1,4 @@
+import { uploadNewFile, publicationError, isFieldModelUrl, shareUploadedModel, unsharedModelMessage } from "../datasetPublication";
 import React, { useState, useEffect } from 'react';
 import { session } from "../solidSession";
 import CatalogModal from "./CatalogModal";
@@ -8,7 +9,7 @@ import {metadataIssues, metadataLabel, metadataSelection, allDatasetThemes} from
 import { useI18n } from "../i18n";
 import DatasetModelLink from "./DatasetModelLink";
 import { additionalDatasetModels } from "../modelReference";
-import { writableCatalogContext, loadAggregatedDatasets, updateDataset, updateDatasetSeries } from "../solidCatalog";
+import { assertRestrictedUploadFolder, ensurePublicReadOnlyResourceAccess, writableCatalogContext, loadAggregatedDatasets, updateDataset, updateDatasetSeries } from "../solidCatalog";
 import {
   getSolidDataset,
   getThing,
@@ -69,8 +70,11 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
         })()
       : "";
 
+    const fieldModel = dataset.datasetSemanticModels?.find(url => isFieldModelUrl(url, dataset.datasetUrl));
     setEditedDataset({
       ...dataset,
+      fieldModelUrl: fieldModel || "",
+      replacesFieldModelUrl: fieldModel,
       publisher: dataset.publisher || dataset.publisher_url || undefined,
       issued: dataset.issued?.split('T')[0] || '',
       modified: dataset.modified?.split('T')[0] || '',
@@ -207,22 +211,11 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
     return uploads;
   };
 
-  const uploadFile = async (file, pathOverride, mediaType) => {
+  const uploadFile = async (file, pathOverride, mediaType, uploaded, restricted = false) => {
     if (!file) return "";
     const uploads = await ensureUploadContainer(pathOverride);
-    const safeName = encodeURIComponent(file.name || `upload-${Date.now()}`);
-    const targetUrl = `${uploads}${safeName}`;
-    const res = await session.fetch(targetUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": mediaType || file.type || "application/octet-stream",
-      },
-      body: file,
-    });
-    if (!res.ok) {
-      throw new Error(`Upload failed (${res.status})`);
-    }
-    return targetUrl;
+    if (restricted) await assertRestrictedUploadFolder(session, uploads);
+    return uploadNewFile(session.fetch, uploads, file, mediaType, uploaded);
   };
 
   const handleDatasetFileSelect = (event) => {
@@ -271,7 +264,7 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
       ...prev,
       access_url_dataset: "",
       distribution_access_type: "download",
-      is_public: next === "external" || modelSource === "external" ? true : prev.is_public,
+      is_public: next === "external",
     }));
   };
 
@@ -283,11 +276,12 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
     setEditedDataset(prev => ({
       ...prev,
       access_url_semantic_model: "",
-      is_public: next === "external" || datasetSource === "external" ? true : prev.is_public,
     }));
   };
 
   const handleSave = async () => {
+    const uploaded = [];
+    let unsharedModel = "";
     try {
       const data = isSeries ? seriesData : editedDataset;
       const pending = validate(data, isSeries ? {
@@ -323,7 +317,7 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
         pending.access_url_dataset = pending.access_url_dataset?.trim();
         pending.access_url_semantic_model = pending.access_url_semantic_model?.trim();
         if (datasetSource === "upload" && datasetUpload.file) {
-          const url = await uploadFile(datasetUpload.file, datasetUploadPath, pending.file_format);
+          const url = await uploadFile(datasetUpload.file, datasetUploadPath, pending.file_format, uploaded, !pending.is_public);
           pending.access_url_dataset = url;
           setDatasetUpload(prev => ({ ...prev, url, error: "" }));
           setEditedDataset(prev => ({
@@ -331,9 +325,11 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
             access_url_dataset: url,
           }));
         }
+        let uploadedModelUrl = "";
         if (showSemanticModel && modelSource === "upload" && modelUpload.file) {
-          const url = await uploadFile(modelUpload.file, modelUploadPath);
+          const url = await uploadFile(modelUpload.file, modelUploadPath, undefined, uploaded);
           pending.access_url_semantic_model = url;
+          uploadedModelUrl = url;
           setModelUpload(prev => ({ ...prev, url, error: "" }));
           setEditedDataset(prev => ({
             ...prev,
@@ -341,12 +337,19 @@ const DatasetEditModal = ({ dataset, onClose, fetchDatasets }) => {
           }));
         }
         await updateDataset(session, { ...pending, distribution_access_type: "download" });
+        if (pending.is_public && uploadedModelUrl) {
+          const { podRoot } = await writableCatalogContext(session);
+          if (!await shareUploadedModel(ensurePublicReadOnlyResourceAccess, session, uploadedModelUrl, podRoot)) {
+            unsharedModel = uploadedModelUrl;
+          }
+        }
       }
       await fetchDatasets();
       onClose();
+      if (unsharedModel) alert(unsharedModelMessage(t, unsharedModel));
     } catch (err) {
       console.error("Error updating dataset:", err);
-      alert(err?.message || "The dataset could not be saved.");
+      alert(publicationError(err, uploaded));
     } finally {
       setLoading(false);
     }

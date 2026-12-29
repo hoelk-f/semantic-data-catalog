@@ -1,3 +1,4 @@
+import { assertFieldModelUrl } from "./datasetPublication";
 import { assertApiCatalogWritesEnabled } from "./catalogFeatures";
 import { applyDatasetThemes, isMetadataTheme, normalizeThemeIri } from "./catalogMetadata";
 import { DATA_SERVICE, SERVICE_LINK, SERVICE_PROFILE, SERVICE_AUTH, normalizeServiceInput } from "./apiService";
@@ -14,6 +15,7 @@ import {
   getResourceInfoWithAcl,
   getContainedResourceUrlAll,
   getPublicResourceAccess,
+  getPublicDefaultAccess,
   getStringNoLocale,
   getStringWithLocaleAll,
   getThing,
@@ -24,6 +26,7 @@ import {
   hasResourceAcl,
   removeAll,
   removeThing,
+  removeUrl,
   saveAclFor,
   saveSolidDatasetAt,
   solidDatasetAsTurtle,
@@ -1519,8 +1522,20 @@ export const buildDatasetResource = (datasetDocUrl, input, previous = null) => {
   }
   datasetThing = removeAll(datasetThing, DCAT.contactPoint);
   datasetThing = applyDatasetThemes(datasetThing, input, toThemeIri, previous);
-  // This form edits distribution schemas. Keep dataset-level dct:conformsTo
-  // on the existing RDF subject, even if an older client omitted it from input.
+  // Update only the explicitly selected model. Preserve other profiles and aliases.
+  if (input.fieldModelUrl != null) {
+    const model = input.fieldModelUrl.trim();
+    const previousModel = input.replacesFieldModelUrl;
+    assertFieldModelUrl(model, datasetDocUrl);
+    assertFieldModelUrl(previousModel, datasetDocUrl);
+    if (previousModel && model !== previousModel) {
+      if (!getUrlAll(datasetThing, DCTERMS.conformsTo).includes(previousModel)) {
+        throw new Error("The field model changed. Reload the dataset before editing.");
+      }
+      datasetThing = removeUrl(datasetThing, DCTERMS.conformsTo, previousModel);
+    }
+    if (model) datasetThing = addUrl(datasetThing, DCTERMS.conformsTo, model);
+  }
   datasetThing = removeAll(datasetThing, LEGACY_DCAT_CONFORMS_TO);
   datasetThing = removeAll(datasetThing, DCTERMS.accessRights);
   datasetThing = setStringNoLocale(
@@ -1652,11 +1667,8 @@ const getAclTargetUrl = (resourceUrl) => {
   return target.href;
 };
 
-export const ensurePublicReadOnlyResourceAccess = async (
-  session,
-  resourceUrl,
-  { podRoot = "" } = {}
-) => {
+// Validate a future public resource without changing any permission.
+export const assertPublicResourceTarget = (session, resourceUrl, { podRoot = "" } = {}) => {
   if (!session?.info?.webId || typeof session.fetch !== "function") {
     throw new Error("An authenticated Solid session is required.");
   }
@@ -1667,6 +1679,15 @@ export const ensurePublicReadOnlyResourceAccess = async (
   if (new URL(aclTargetUrl).pathname.endsWith("/")) {
     throw new Error("Public programmatic datasets must use a non-container resource.");
   }
+  return aclTargetUrl;
+};
+
+export const ensurePublicReadOnlyResourceAccess = async (
+  session,
+  resourceUrl,
+  { podRoot = "" } = {}
+) => {
+  const aclTargetUrl = assertPublicResourceTarget(session, resourceUrl, { podRoot });
 
   await setPublicReadAccess(aclTargetUrl, session.fetch, true);
   const { resourceAcl } = await getResourceAndAcl(aclTargetUrl, session.fetch);
@@ -1709,39 +1730,41 @@ export const ensureRestrictedResourceAccess = async (
   }
 };
 
+// A restricted upload must never inherit public access, even if a later
+// metadata write fails before its individual resource ACL can be created.
+export async function assertRestrictedUploadFolder(session, folder) {
+  const { resourceAcl } = await getResourceAndAcl(folder, session.fetch);
+  const permissions = getPublicDefaultAccess(resourceAcl);
+  if (!permissions || ["read", "append", "write", "control"].some(mode => permissions[mode] !== false)) {
+    throw new Error(`Choose a folder without inherited public permissions for restricted uploads: ${folder}`);
+  }
+}
+
+export async function currentDataVisibility(session, url, podRoot) {
+  if (!isLocalPodResource(session.info.webId, url, podRoot)) return "External";
+  const { resourceAcl } = await getResourceAndAcl(getAclTargetUrl(url), session.fetch);
+  return getPublicResourceAccess(resourceAcl)?.read ? "Public" : "Restricted";
+}
+
 const syncLinkedResourceAccess = async (session, input) => {
-  const distributions = profileDistributions(input);
-  const downloadUrls = new Set(distributions.map((item) => item.downloadURL).filter(Boolean));
-  const urls = [...new Set([...downloadUrls, ...distributions.flatMap((item) => item.conformsTo)])];
-  for (const url of urls) {
+  // Models can be shared across many records. Only data downloads are in scope.
+  const downloads = new Set(profileDistributions(input).map(item => item.downloadURL).filter(Boolean));
+  const checked = [];
+  for (const url of downloads) {
     if (!isLocalPodResource(session?.info?.webId, url, input.podRoot)) {
-      // External schema references describe local data; their ACL is not ours to change.
-      // Restricted downloads must still be in the owner's Pod, even when also used as a model.
-      if (downloadUrls.has(url) && input.strict_restricted_acl && !input.is_public) {
-        throw new Error(`Restricted linked resource is outside the owner's Pod: ${url}`);
+      if (!input.is_public || input.strict_public_acl) {
+        throw new Error(`Linked resource is outside the owner's Pod: ${url}`);
       }
       continue;
     }
+    const ensure = input.is_public ? ensurePublicReadOnlyResourceAccess : ensureRestrictedResourceAccess;
     try {
-      if (input.strict_restricted_acl && !input.is_public) {
-        await ensureRestrictedResourceAccess(session, url, { podRoot: input.podRoot });
-      } else if (input.strict_public_acl && input.is_public) {
-        await ensurePublicReadOnlyResourceAccess(session, url, {
-          podRoot: input.podRoot,
-        });
-      } else {
-        await setPublicReadAccess(url, session.fetch, Boolean(input.is_public));
-      }
-    } catch (err) {
-      console.warn("Failed to sync linked resource ACL for", url, err);
-      if (
-        input.is_public ||
-        input.strict_restricted_acl ||
-        input.strict_public_acl
-      ) {
-        const accessLabel = input.is_public ? "public" : "restricted";
-        throw new Error(`Failed to make linked resource ${accessLabel}: ${url}`);
-      }
+      await ensure(session, url, { podRoot: input.podRoot });
+      checked.push(url);
+    } catch (cause) {
+      const mode = input.is_public ? "public" : "restricted";
+      const progress = checked.length ? ` Already verified as ${mode}: ${checked.join(", ")}.` : "";
+      throw new Error(`Could not verify ${mode} access to ${url}. ${cause.message}${progress}`);
     }
   }
 };
@@ -1804,7 +1827,14 @@ const prepareDatasetDocument = async (session, datasetDocUrl, input, { allowCrea
     throw error;
   }
   let document = previous || createSolidDataset();
-  let datasetThing = buildDatasetResource(datasetDocUrl, input, getThing(document, `${datasetDocUrl}#it`));
+  const existing = getThing(document, `${datasetDocUrl}#it`);
+  if (previous && input.strict_public_acl &&
+      (!existing || !getUrlAll(existing, RDF.type).includes(DCAT.Dataset) ||
+       getStringNoLocale(existing, DCTERMS.identifier) !== input.identifier ||
+       getUrlAll(existing, DCTERMS.creator).some(owner => owner !== session.info.webId))) {
+    throw new Error("The catalog entry does not match the dataset or its owner.");
+  }
+  let datasetThing = buildDatasetResource(datasetDocUrl, input, existing);
   const publisher = buildPublisherThing(input);
   if (publisher) document = setThing(document, publisher);
   const contact = buildContactThing(datasetDocUrl, input);
@@ -1822,11 +1852,14 @@ const writeDatasetDocument = async (session, datasetDocUrl, input, options = {})
   const { previous, document } = options.prepared || await prepareDatasetDocument(session, datasetDocUrl, input, options);
   // Editing must never open an existing private record as a side effect.
   if (previous) await assertPublicMetadata(datasetDocUrl);
+  // Tighten first. On metadata conflict keep the file protected. Broaden only
+  // after the conditional record write and public record verification succeed.
+  if (!input.is_public) await syncLinkedResourceAccess(session, input);
   await saveProfileDocument(datasetDocUrl, previous, document, session.fetch);
   try {
     await makePublicReadable(datasetDocUrl, session.fetch);
     await assertPublicMetadata(datasetDocUrl);
-    await syncLinkedResourceAccess(session, input);
+    if (input.is_public) await syncLinkedResourceAccess(session, input);
   } catch (error) {
     if (!previous) error.catalogDatasetCreated = true;
     throw error;

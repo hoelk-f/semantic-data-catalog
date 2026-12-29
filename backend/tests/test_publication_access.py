@@ -170,3 +170,33 @@ def test_precondition_failure_aborts_publication_before_link_or_acl_changes(pod,
         writer.create_dataset({**INPUT, "overwrite": True})
     assert error.value.status_code == 409
     assert all(url == DOC for _, url, _ in pod.calls)
+
+
+def test_field_model_on_dataset_and_schema_on_distribution(pod, monkeypatch):
+    grant = WriteGrant("test", frozenset({OWNER}), allow_overwrite=True, allow_public=True)
+    monkeypatch.setitem(app.dependency_overrides, require_write_grant, lambda: grant)
+    model = ROOT + "public/semantic/v1/climate.ttl"
+    schema = ROOT + "schemas/shared.ttl"
+    data = ROOT + "readings.csv"
+    body = {"ownerWebId": OWNER, "identifier": IDENTIFIER, "title": "Climate", "is_public": True,
+            "fieldModelUrl": model,
+            "distributions": [{"downloadURL": data, "mediaType": "text/csv", "conformsTo": [schema]}]}
+    api = TestClient(app)
+    assert api.post("/api/datasets", json=body).status_code == 201
+    saved, _ = writer._read_graph_with_etag(pod, DOC)
+    assert set(saved.objects(URIRef(DOC + "#it"), DCT.conformsTo)) == {URIRef(model)}
+    assert set(saved.objects(URIRef(DOC + "#dist"), DCT.conformsTo)) == {URIRef(schema)}
+    replacement = ROOT + "public/semantic/v1/weather.ttl"
+    assert api.post("/api/datasets", json={**body, "overwrite": True, "fieldModelUrl": replacement,
+                                          "replacesFieldModelUrl": model}).status_code == 201
+    saved, _ = writer._read_graph_with_etag(pod, DOC)
+    assert set(saved.objects(URIRef(DOC + "#it"), DCT.conformsTo)) == {URIRef(replacement)}
+    assert not any(url.startswith((model, replacement, schema)) for _, url, _ in pod.calls)
+
+
+@pytest.mark.parametrize("model", ["https://other.example/public/semantic/v1/weather.ttl", ROOT + "private/data.ttl",
+                                   ROOT + "public/semantic/v1/weather.json", ROOT + "public/semantic/v1/model.ttl?x"])
+def test_invalid_field_model_never_writes_to_the_pod(pod, model):
+    with pytest.raises(writer.CatalogLoadError, match="field model"):
+        writer.create_dataset({**INPUT, "fieldModelUrl": model})
+    assert not pod.calls

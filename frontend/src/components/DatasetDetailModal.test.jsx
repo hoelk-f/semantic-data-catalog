@@ -116,11 +116,22 @@ test("does not revive RDF visualization when an earlier request finishes late", 
 });
 
 
+test("a restricted service offers no request that would fail and explains why", async () => {
+  session.fetch.mockImplementation(async () => ({ ok: false, status: 401, headers: { get: () => "" }, text: async () => "" }));
+  await act(async () => root.render(<DatasetDetailModal dataset={{
+    identifier: "api", datasetUrl: "https://pod.example/alice/catalog/ds/api.ttl#it", distribution_access_type: "access",
+    is_public: false, webid: "https://pod.example/alice/profile/card#me", access_url_dataset: "https://api.example/alice/",
+  }} sessionWebId="https://pod.example/bob/profile/card#me" />));
+  expect(container.querySelector(".dataset-detail-request-button")).toBeNull();
+  expect(container.textContent).toContain("Access requests cover downloadable files only.");
+});
+
 test("a readable model does not hide the request action for restricted data", async () => {
   session.fetch.mockImplementation(async url => ({ ok: url.endsWith("model.json"), headers: { get: () => "application/json" }, text: async () => "{}" }));
   const errors = jest.spyOn(console, "error").mockImplementation(() => {});
   try {
     await act(async () => root.render(<DatasetDetailModal dataset={{
+      identifier: "data", datasetUrl: "https://pod.example/alice/catalog/ds/data.ttl#it",
       is_public: false, webid: "https://pod.example/alice/profile/card#me",
       access_url_dataset: "https://pod.example/alice/data.csv", access_url_semantic_model: "https://pod.example/alice/model.json",
     }} sessionWebId="https://pod.example/bob/profile/card#me" />));

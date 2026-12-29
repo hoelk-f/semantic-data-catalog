@@ -31,3 +31,18 @@ test('live ELEMENT resources require an individual read request', () => {
   expect(isElementDistribution('https://pod.example/udp/live/element-iot/id.json')).toBe(true);
   expect(isElementDistribution('https://pod.example/udp/archive/element-iot/id.json')).toBe(false);
 });
+
+test('the request button uses the same conditions as the request itself', () => {
+  const { isRequestableDataset } = require('./accessRequestState');
+  const owner = 'https://pod.example/alice/profile/card#me', reader = 'https://pod.example/bob/profile/card#me';
+  const dataset = { identifier: 'd', datasetUrl: 'https://pod.example/alice/catalog/ds/d.ttl#it',
+    access_url_dataset: 'https://pod.example/alice/data.csv', webid: owner, is_public: false,
+    distribution_access_type: 'download' };
+  expect(isRequestableDataset(dataset, reader)).toBe(true);
+  expect(isRequestableDataset(dataset, '')).toBe(true);
+  for (const change of [{ distribution_access_type: 'access' }, { is_public: true }, { access_url_dataset: '' },
+    { datasetUrl: '' }, { identifier: '' }, { webid: 'javascript:alert(1)' }, { webid: '' }]) {
+    expect(isRequestableDataset({ ...dataset, ...change }, reader)).toBe(false);
+  }
+  expect(isRequestableDataset(dataset, owner)).toBe(false);
+});

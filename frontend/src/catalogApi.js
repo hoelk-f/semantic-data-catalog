@@ -1,6 +1,7 @@
 import { assertProfileDistributions, profileDistributions } from "./profileRdf";
 import {
   assertCatalogDatasetDeletionTarget,
+  assertPublicResourceTarget,
   createDataset,
   validateDatasetCreation,
   deleteDatasetEntry,
@@ -211,6 +212,8 @@ export function normalizeRestrictedDatasetInput(session, input = {}) {
     contact_url: normalizeContactUrl(explicitContactUrl),
     access_url_dataset: distributionUrl,
     distributions: input.distributions,
+    fieldModelUrl: input.fieldModelUrl,
+    replacesFieldModelUrl: input.replacesFieldModelUrl,
     semanticModels: input.conformsTo || input.semanticModels || [],
     access_url_semantic_model: String(
       input.semanticModelUrl || input.access_url_semantic_model || input.conformsTo?.[0] || input.semanticModels?.[0] || primary.conformsTo?.[0] || ""
@@ -332,19 +335,17 @@ export async function ensurePublicCatalogReadiness(session, options = {}) {
   };
 }
 
-const prepareDistributionAccess = async (session, input, podRoot) => {
-  const ensureAccess = input.is_public ? ensurePublicReadOnlyResourceAccess : ensureRestrictedResourceAccess;
-  const root = new URL(podRoot);
-  const localModel = url => {
-    const target = new URL(url);
-    return target.origin === root.origin && target.pathname.startsWith(root.pathname);
-  };
-  const resources = new Set();
-  for (const distribution of profileDistributions(input)) {
-    resources.add(distribution.downloadURL);
-    distribution.conformsTo.filter(localModel).forEach(url => resources.add(url));
-  }
-  for (const url of resources) await ensureAccess(session, url, { podRoot });
+const distributionResources = input => new Set(profileDistributions(input).map(item => item.downloadURL));
+
+// Restricting before the record exists is safe: a failure leaves files protected.
+const restrictDistributionAccess = async (session, input, podRoot) => {
+  for (const url of distributionResources(input)) await ensureRestrictedResourceAccess(session, url, { podRoot });
+};
+
+// Never broaden access before the record exists. createDataset/updateDataset
+// open the files only after the conditional record write; check targets first.
+const checkPublicDistributionTargets = (session, input, podRoot) => {
+  for (const url of distributionResources(input)) assertPublicResourceTarget(session, url, { podRoot });
 };
 
 export async function publishPublicDataset(session, input = {}) {
@@ -358,7 +359,7 @@ export async function publishPublicDataset(session, input = {}) {
   normalized.registryConfig = readiness.registryConfig;
 
   await validateDatasetCreation(session, normalized);
-  await prepareDistributionAccess(session, normalized, podRoot);
+  checkPublicDistributionTargets(session, normalized, podRoot);
 
   let created;
   try {
@@ -420,9 +421,9 @@ export async function updatePublicDataset(session, input = {}) {
   const readiness = await loadResearchRegistryContext(session, { podRoot });
   if (!readiness.catalogConfigured) throw discoverableRegistryError();
   normalized.registryConfig = readiness.registryConfig;
+  checkPublicDistributionTargets(session, normalized, podRoot);
 
-  await prepareDistributionAccess(session, normalized, podRoot);
-
+  // updateDataset verifies the target and commits its revision before granting public read.
   // Updating an existing deterministic entry deliberately has no create-style
   // cleanup path. If a later verification fails, keep the existing metadata in
   // place so callers can retry or compensate without losing the Catalog entry.
@@ -554,7 +555,7 @@ export async function publishRestrictedDataset(session, input = {}) {
   }
 
   await validateDatasetCreation(session, normalized);
-  await prepareDistributionAccess(session, normalized, podRoot);
+  await restrictDistributionAccess(session, normalized, podRoot);
 
   try {
     const created = await createDataset(session, normalized);

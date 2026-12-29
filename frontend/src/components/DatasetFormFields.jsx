@@ -94,6 +94,8 @@ export function DatasetFields({value, setValue, series, themeTagsRef, existingDa
           placeholder={series ? "Series Theme (IRI)" : "Theme"}/>}
     {showAccess && <AccessRightsSelect value={value.is_public} disabled={disabled}
       onChange={is_public => setValue(prev => ({...prev, is_public}))}/>}
+    {(!series || showAccess) && <Field {...field("fieldModelUrl")} label="Explorer field model (optional)"
+      icon="fa-link" type="url" placeholder="https://…/public/semantic/v1/fields.ttl"/>}
     <Field {...field("issued")} label="Issued Date" type="date"/>
   </>;
 }

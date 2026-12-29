@@ -5891,6 +5891,11 @@ var enToDe = {
   "Resend decision": "Entscheidung erneut zustellen",
   "Access was updated, but the decision could not be delivered. Use Resend decision.": "Der Zugriff wurde aktualisiert, aber die Entscheidung konnte nicht zugestellt werden. Bitte erneut zustellen.",
   "Decision delivery failed. You can retry without changing access permissions.": "Die Zustellung ist fehlgeschlagen. Du kannst sie wiederholen, ohne die Zugriffsrechte erneut zu ändern.",
+  "Explorer field model (optional)": "Feldmodell für den Explorer (optional)",
+  "Confirm file permissions": "Dateirechte bestätigen",
+  "New file": "Neue Datei",
+  "Access requests cover downloadable files only. Contact the publisher for access to this service.": "Zugriffsanfragen gelten nur für herunterladbare Dateien. Für den Zugang zu diesem Dienst wende dich bitte an den Herausgeber.",
+  "The dataset was saved, but the uploaded field model is not public. Share it in your Pod so others can read it:": "Der Datensatz wurde gespeichert, das hochgeladene Feldmodell ist aber nicht öffentlich. Gib es im Pod frei, damit andere es lesen können:",
   "Field selection (optional)": "Feldauswahl (optional)",
   "Source": "Quelle",
   "Invalid observation history index.": "Das Verzeichnis der Messwerthistorien ist ungültig.",
@@ -7424,6 +7429,74 @@ function CatalogWorkspace(_ref3) {
   }, detail)));
 }
 
+// A file schema belongs to a Distribution. The optional Explorer model describes
+// the fields of the Dataset and is resolved only within its own public model area.
+function isFieldModelUrl(url, datasetUrl) {
+  try {
+    var prefix = new URL("../../public/semantic/v1/", datasetUrl).href;
+    return url.startsWith(prefix) && new URL(url).href === url && /^[a-z0-9][a-z0-9-]{0,160}\.ttl$/.test(url.slice(prefix.length));
+  } catch (_unused) {
+    return false;
+  }
+}
+function assertFieldModelUrl(url, datasetUrl) {
+  if (url && !isFieldModelUrl(url, datasetUrl)) {
+    throw new Error("Use a Turtle field model in this Pod under /public/semantic/v1/<name>.ttl.");
+  }
+}
+function uploadNewFile(_x, _x2, _x3, _x4, _x5) {
+  return _uploadNewFile.apply(this, arguments);
+}
+function _uploadNewFile() {
+  _uploadNewFile = _asyncToGenerator(function* (fetch, folder, file, mediaType, uploaded) {
+    var name = file.name || "upload-".concat(Date.now());
+    if (/[/\\]/.test(name) || name === "." || name === "..") throw new Error("Invalid file name.");
+    var url = folder + encodeURIComponent(name);
+    try {
+      var response = yield fetch(url, {
+        method: "PUT",
+        redirect: "error",
+        body: file,
+        headers: {
+          "Content-Type": mediaType || file.type || "application/octet-stream",
+          "If-None-Match": "*"
+        }
+      });
+      if (response.status === 412) throw new Error("File already exists. Choose a different name or select the existing file from your Pod.");
+      if (!response.ok) throw new Error("Upload failed (".concat(response.status, ")"));
+      uploaded.push(url);
+      return url;
+    } catch (error) {
+      throw new Error("".concat(url, ": ").concat(error.message));
+    }
+  });
+  return _uploadNewFile.apply(this, arguments);
+}
+var publicationError = (error, uploaded) => [error.message || String(error), ...(uploaded.length ? ["Already uploaded. Select these files from your Pod when retrying:", ...uploaded] : [])].join("\n");
+
+// A field model uploaded together with a public dataset is a new file that only
+// describes fields. Open it after the record was saved. Shared models chosen from
+// the Pod keep their own permissions. A failure must not hide the saved entry.
+function shareUploadedModel(_x6, _x7, _x8, _x9) {
+  return _shareUploadedModel.apply(this, arguments);
+}
+function _shareUploadedModel() {
+  _shareUploadedModel = _asyncToGenerator(function* (ensurePublic, session, url, podRoot) {
+    if (!url) return true;
+    try {
+      yield ensurePublic(session, url, {
+        podRoot
+      });
+      return true;
+    } catch (error) {
+      console.warn("Could not share the uploaded field model.", error);
+      return false;
+    }
+  });
+  return _shareUploadedModel.apply(this, arguments);
+}
+var unsharedModelMessage = (t, url) => "".concat(t("The dataset was saved, but the uploaded field model is not public. Share it in your Pod so others can read it:"), " ").concat(url);
+
 var STORAGE_PREFIX$1 = "semantic-data-catalog:";
 var storageKey = key => "".concat(STORAGE_PREFIX$1).concat(key);
 
@@ -7995,7 +8068,12 @@ function DatasetFields(_ref3) {
     onChange: is_public => setValue(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       is_public
     }))
-  }), /*#__PURE__*/React.createElement(Field, _extends({}, field("issued"), {
+  }), (!series || showAccess) && /*#__PURE__*/React.createElement(Field, _extends({}, field("fieldModelUrl"), {
+    label: "Explorer field model (optional)",
+    icon: "fa-link",
+    type: "url",
+    placeholder: "https://\u2026/public/semantic/v1/fields.ttl"
+  })), /*#__PURE__*/React.createElement(Field, _extends({}, field("issued"), {
     label: "Issued Date",
     type: "date"
   })));
@@ -12535,8 +12613,20 @@ var buildDatasetResource = function buildDatasetResource(datasetDocUrl, input) {
   }
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCAT.contactPoint);
   datasetThing = applyDatasetThemes(datasetThing, input, toThemeIri, previous);
-  // This form edits distribution schemas. Keep dataset-level dct:conformsTo
-  // on the existing RDF subject, even if an older client omitted it from input.
+  // Update only the explicitly selected model. Preserve other profiles and aliases.
+  if (input.fieldModelUrl != null) {
+    var model = input.fieldModelUrl.trim();
+    var previousModel = input.replacesFieldModelUrl;
+    assertFieldModelUrl(model, datasetDocUrl);
+    assertFieldModelUrl(previousModel, datasetDocUrl);
+    if (previousModel && model !== previousModel) {
+      if (!solidClient.getUrlAll(datasetThing, vocabCommonRdf.DCTERMS.conformsTo).includes(previousModel)) {
+        throw new Error("The field model changed. Reload the dataset before editing.");
+      }
+      datasetThing = solidClient.removeUrl(datasetThing, vocabCommonRdf.DCTERMS.conformsTo, previousModel);
+    }
+    if (model) datasetThing = solidClient.addUrl(datasetThing, vocabCommonRdf.DCTERMS.conformsTo, model);
+  }
   datasetThing = solidClient.removeAll(datasetThing, LEGACY_DCAT_CONFORMS_TO);
   datasetThing = solidClient.removeAll(datasetThing, vocabCommonRdf.DCTERMS.accessRights);
   datasetThing = solidClient.setStringNoLocale(datasetThing, vocabCommonRdf.DCTERMS.accessRights, input.is_public ? "public" : "restricted");
@@ -12650,22 +12740,33 @@ var getAclTargetUrl = resourceUrl => {
   target.hash = "";
   return target.href;
 };
+
+// Validate a future public resource without changing any permission.
+var assertPublicResourceTarget = function assertPublicResourceTarget(session, resourceUrl) {
+  var _session$info7;
+  var {
+    podRoot = ""
+  } = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
+  if (!(session !== null && session !== void 0 && (_session$info7 = session.info) !== null && _session$info7 !== void 0 && _session$info7.webId) || typeof session.fetch !== "function") {
+    throw new Error("An authenticated Solid session is required.");
+  }
+  if (!isLocalPodResource(session.info.webId, resourceUrl, podRoot)) {
+    throw new Error("Public programmatic datasets must use a resource in the owner's Pod.");
+  }
+  var aclTargetUrl = getAclTargetUrl(resourceUrl);
+  if (new URL(aclTargetUrl).pathname.endsWith("/")) {
+    throw new Error("Public programmatic datasets must use a non-container resource.");
+  }
+  return aclTargetUrl;
+};
 var ensurePublicReadOnlyResourceAccess = /*#__PURE__*/function () {
   var _ref31 = _asyncToGenerator(function* (session, resourceUrl) {
-    var _session$info7;
     var {
       podRoot = ""
     } = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
-    if (!(session !== null && session !== void 0 && (_session$info7 = session.info) !== null && _session$info7 !== void 0 && _session$info7.webId) || typeof session.fetch !== "function") {
-      throw new Error("An authenticated Solid session is required.");
-    }
-    if (!isLocalPodResource(session.info.webId, resourceUrl, podRoot)) {
-      throw new Error("Public programmatic datasets must use a resource in the owner's Pod.");
-    }
-    var aclTargetUrl = getAclTargetUrl(resourceUrl);
-    if (new URL(aclTargetUrl).pathname.endsWith("/")) {
-      throw new Error("Public programmatic datasets must use a non-container resource.");
-    }
+    var aclTargetUrl = assertPublicResourceTarget(session, resourceUrl, {
+      podRoot
+    });
     yield setPublicReadAccess(aclTargetUrl, session.fetch, true);
     var {
       resourceAcl
@@ -12705,43 +12806,65 @@ var ensureRestrictedResourceAccess = /*#__PURE__*/function () {
     return _ref32.apply(this, arguments);
   };
 }();
+
+// A restricted upload must never inherit public access, even if a later
+// metadata write fails before its individual resource ACL can be created.
+function assertRestrictedUploadFolder(_x68, _x69) {
+  return _assertRestrictedUploadFolder.apply(this, arguments);
+}
+function _assertRestrictedUploadFolder() {
+  _assertRestrictedUploadFolder = _asyncToGenerator(function* (session, folder) {
+    var {
+      resourceAcl
+    } = yield getResourceAndAcl(folder, session.fetch);
+    var permissions = solidClient.getPublicDefaultAccess(resourceAcl);
+    if (!permissions || ["read", "append", "write", "control"].some(mode => permissions[mode] !== false)) {
+      throw new Error("Choose a folder without inherited public permissions for restricted uploads: ".concat(folder));
+    }
+  });
+  return _assertRestrictedUploadFolder.apply(this, arguments);
+}
+function currentDataVisibility(_x70, _x71, _x72) {
+  return _currentDataVisibility.apply(this, arguments);
+}
+function _currentDataVisibility() {
+  _currentDataVisibility = _asyncToGenerator(function* (session, url, podRoot) {
+    var _getPublicResourceAcc;
+    if (!isLocalPodResource(session.info.webId, url, podRoot)) return "External";
+    var {
+      resourceAcl
+    } = yield getResourceAndAcl(getAclTargetUrl(url), session.fetch);
+    return (_getPublicResourceAcc = solidClient.getPublicResourceAccess(resourceAcl)) !== null && _getPublicResourceAcc !== void 0 && _getPublicResourceAcc.read ? "Public" : "Restricted";
+  });
+  return _currentDataVisibility.apply(this, arguments);
+}
 var syncLinkedResourceAccess = /*#__PURE__*/function () {
   var _ref33 = _asyncToGenerator(function* (session, input) {
-    var distributions = profileDistributions(input);
-    var downloadUrls = new Set(distributions.map(item => item.downloadURL).filter(Boolean));
-    var urls = [...new Set([...downloadUrls, ...distributions.flatMap(item => item.conformsTo)])];
-    for (var url of urls) {
+    // Models can be shared across many records. Only data downloads are in scope.
+    var downloads = new Set(profileDistributions(input).map(item => item.downloadURL).filter(Boolean));
+    var checked = [];
+    for (var url of downloads) {
       var _session$info9;
       if (!isLocalPodResource(session === null || session === void 0 || (_session$info9 = session.info) === null || _session$info9 === void 0 ? void 0 : _session$info9.webId, url, input.podRoot)) {
-        // External schema references describe local data; their ACL is not ours to change.
-        // Restricted downloads must still be in the owner's Pod, even when also used as a model.
-        if (downloadUrls.has(url) && input.strict_restricted_acl && !input.is_public) {
-          throw new Error("Restricted linked resource is outside the owner's Pod: ".concat(url));
+        if (!input.is_public || input.strict_public_acl) {
+          throw new Error("Linked resource is outside the owner's Pod: ".concat(url));
         }
         continue;
       }
+      var ensure = input.is_public ? ensurePublicReadOnlyResourceAccess : ensureRestrictedResourceAccess;
       try {
-        if (input.strict_restricted_acl && !input.is_public) {
-          yield ensureRestrictedResourceAccess(session, url, {
-            podRoot: input.podRoot
-          });
-        } else if (input.strict_public_acl && input.is_public) {
-          yield ensurePublicReadOnlyResourceAccess(session, url, {
-            podRoot: input.podRoot
-          });
-        } else {
-          yield setPublicReadAccess(url, session.fetch, Boolean(input.is_public));
-        }
-      } catch (err) {
-        console.warn("Failed to sync linked resource ACL for", url, err);
-        if (input.is_public || input.strict_restricted_acl || input.strict_public_acl) {
-          var accessLabel = input.is_public ? "public" : "restricted";
-          throw new Error("Failed to make linked resource ".concat(accessLabel, ": ").concat(url));
-        }
+        yield ensure(session, url, {
+          podRoot: input.podRoot
+        });
+        checked.push(url);
+      } catch (cause) {
+        var mode = input.is_public ? "public" : "restricted";
+        var progress = checked.length ? " Already verified as ".concat(mode, ": ").concat(checked.join(", "), ".") : "";
+        throw new Error("Could not verify ".concat(mode, " access to ").concat(url, ". ").concat(cause.message).concat(progress));
       }
     }
   });
-  return function syncLinkedResourceAccess(_x68, _x69) {
+  return function syncLinkedResourceAccess(_x73, _x74) {
     return _ref33.apply(this, arguments);
   };
 }();
@@ -12777,7 +12900,7 @@ var readExistingMetadata = /*#__PURE__*/function () {
       throw error;
     }
   });
-  return function readExistingMetadata(_x70, _x71) {
+  return function readExistingMetadata(_x75, _x76) {
     return _ref34.apply(this, arguments);
   };
 }();
@@ -12825,7 +12948,11 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       throw error;
     }
     var document = previous || solidClient.createSolidDataset();
-    var datasetThing = buildDatasetResource(datasetDocUrl, input, solidClient.getThing(document, "".concat(datasetDocUrl, "#it")));
+    var existing = solidClient.getThing(document, "".concat(datasetDocUrl, "#it"));
+    if (previous && input.strict_public_acl && (!existing || !solidClient.getUrlAll(existing, vocabCommonRdf.RDF.type).includes(vocabCommonRdf.DCAT.Dataset) || solidClient.getStringNoLocale(existing, vocabCommonRdf.DCTERMS.identifier) !== input.identifier || solidClient.getUrlAll(existing, vocabCommonRdf.DCTERMS.creator).some(owner => owner !== session.info.webId))) {
+      throw new Error("The catalog entry does not match the dataset or its owner.");
+    }
+    var datasetThing = buildDatasetResource(datasetDocUrl, input, existing);
     var publisher = buildPublisherThing(input);
     if (publisher) document = solidClient.setThing(document, publisher);
     var contact = buildContactThing(datasetDocUrl, input);
@@ -12844,7 +12971,7 @@ var prepareDatasetDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareDatasetDocument(_x72, _x73, _x74) {
+  return function prepareDatasetDocument(_x77, _x78, _x79) {
     return _ref35.apply(this, arguments);
   };
 }();
@@ -12857,17 +12984,20 @@ var writeDatasetDocument = /*#__PURE__*/function () {
     } = options.prepared || (yield prepareDatasetDocument(session, datasetDocUrl, input, options));
     // Editing must never open an existing private record as a side effect.
     if (previous) yield assertPublicMetadata(datasetDocUrl);
+    // Tighten first. On metadata conflict keep the file protected. Broaden only
+    // after the conditional record write and public record verification succeed.
+    if (!input.is_public) yield syncLinkedResourceAccess(session, input);
     yield saveProfileDocument(datasetDocUrl, previous, document, session.fetch);
     try {
       yield makePublicReadable(datasetDocUrl, session.fetch);
       yield assertPublicMetadata(datasetDocUrl);
-      yield syncLinkedResourceAccess(session, input);
+      if (input.is_public) yield syncLinkedResourceAccess(session, input);
     } catch (error) {
       if (!previous) error.catalogDatasetCreated = true;
       throw error;
     }
   });
-  return function writeDatasetDocument(_x75, _x76, _x77) {
+  return function writeDatasetDocument(_x80, _x81, _x82) {
     return _ref36.apply(this, arguments);
   };
 }();
@@ -12907,7 +13037,7 @@ var validateSeriesMembers = /*#__PURE__*/function () {
     }
     return members;
   });
-  return function validateSeriesMembers(_x78, _x79) {
+  return function validateSeriesMembers(_x83, _x84) {
     return _ref37.apply(this, arguments);
   };
 }();
@@ -12930,7 +13060,7 @@ var validateSeriesContainer = /*#__PURE__*/function () {
     }
     return containerType;
   });
-  return function validateSeriesContainer(_x80, _x81) {
+  return function validateSeriesContainer(_x85, _x86) {
     return _ref38.apply(this, arguments);
   };
 }();
@@ -12952,7 +13082,7 @@ var seriesInput = /*#__PURE__*/function () {
       }]
     });
   });
-  return function seriesInput(_x82, _x83) {
+  return function seriesInput(_x87, _x88) {
     return _ref39.apply(this, arguments);
   };
 }();
@@ -12979,7 +13109,7 @@ var prepareSeriesDocument = /*#__PURE__*/function () {
       document
     };
   });
-  return function prepareSeriesDocument(_x84, _x85, _x86) {
+  return function prepareSeriesDocument(_x89, _x90, _x91) {
     return _ref40.apply(this, arguments);
   };
 }();
@@ -12994,7 +13124,7 @@ var writeSeriesDocument = /*#__PURE__*/function () {
     yield makePublicReadable(seriesDocUrl, session.fetch);
     yield assertPublicMetadata(seriesDocUrl);
   });
-  return function writeSeriesDocument(_x87, _x88, _x89, _x90) {
+  return function writeSeriesDocument(_x92, _x93, _x94, _x95) {
     return _ref41.apply(this, arguments);
   };
 }();
@@ -13023,7 +13153,7 @@ var updateCatalogDatasets = /*#__PURE__*/function () {
     });
     if (!remove) yield makePublicReadable(catalogDocUrl, session.fetch);
   });
-  return function updateCatalogDatasets(_x91, _x92, _x93) {
+  return function updateCatalogDatasets(_x96, _x97, _x98) {
     return _ref42.apply(this, arguments);
   };
 }();
@@ -13052,7 +13182,7 @@ var linkDatasetToSeries = /*#__PURE__*/function () {
     solidDataset = solidClient.setThing(solidDataset, datasetThing);
     yield saveProfileDocument(datasetDocUrl, previous, solidDataset, session.fetch);
   });
-  return function linkDatasetToSeries(_x94, _x95, _x96) {
+  return function linkDatasetToSeries(_x99, _x100, _x101) {
     return _ref43.apply(this, arguments);
   };
 }();
@@ -13084,7 +13214,7 @@ var unlinkDatasetFromSeries = /*#__PURE__*/function () {
     solidDataset = solidClient.setThing(solidDataset, datasetThing);
     yield saveProfileDocument(datasetDocUrl, previous, solidDataset, session.fetch);
   });
-  return function unlinkDatasetFromSeries(_x97, _x98, _x99) {
+  return function unlinkDatasetFromSeries(_x102, _x103, _x104) {
     return _ref44.apply(this, arguments);
   };
 }();
@@ -13120,7 +13250,7 @@ var validateDatasetCreation = /*#__PURE__*/function () {
       prepared
     };
   });
-  return function validateDatasetCreation(_x100, _x101) {
+  return function validateDatasetCreation(_x105, _x106) {
     return _ref45.apply(this, arguments);
   };
 }();
@@ -13157,7 +13287,7 @@ var createDataset = /*#__PURE__*/function () {
       recordUrl: datasetDocUrl
     };
   });
-  return function createDataset(_x102, _x103) {
+  return function createDataset(_x107, _x108) {
     return _ref46.apply(this, arguments);
   };
 }();
@@ -13195,7 +13325,7 @@ var createDatasetSeries = /*#__PURE__*/function () {
       recordUrl: seriesDocUrl
     };
   });
-  return function createDatasetSeries(_x104, _x105) {
+  return function createDatasetSeries(_x109, _x110) {
     return _ref47.apply(this, arguments);
   };
 }();
@@ -13214,7 +13344,7 @@ var updateDataset = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function updateDataset(_x106, _x107) {
+  return function updateDataset(_x111, _x112) {
     return _ref48.apply(this, arguments);
   };
 }();
@@ -13248,7 +13378,7 @@ var updateDatasetSeries = /*#__PURE__*/function () {
     }
     clearCache();
   });
-  return function updateDatasetSeries(_x108, _x109) {
+  return function updateDatasetSeries(_x113, _x114) {
     return _ref49.apply(this, arguments);
   };
 }();
@@ -13279,7 +13409,7 @@ var unlinkFromParentSeries = /*#__PURE__*/function () {
       if (_ret2 === 0) continue;
     }
   });
-  return function unlinkFromParentSeries(_x110, _x111, _x112) {
+  return function unlinkFromParentSeries(_x115, _x116, _x117) {
     return _ref50.apply(this, arguments);
   };
 }();
@@ -13309,7 +13439,7 @@ var deleteSeriesEntry = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function deleteSeriesEntry(_x113, _x114, _x115) {
+  return function deleteSeriesEntry(_x118, _x119, _x120) {
     return _ref51.apply(this, arguments);
   };
 }();
@@ -13343,7 +13473,7 @@ var deleteDatasetEntry = /*#__PURE__*/function () {
       clearCache();
     }
   });
-  return function deleteDatasetEntry(_x116, _x117, _x118) {
+  return function deleteDatasetEntry(_x121, _x122, _x123) {
     return _ref52.apply(this, arguments);
   };
 }();
@@ -13366,7 +13496,7 @@ var removeDataService = /*#__PURE__*/function () {
     });
     clearCache();
   });
-  return function removeDataService(_x122, _x123) {
+  return function removeDataService(_x127, _x128) {
     return _ref55.apply(this, arguments);
   };
 }();
@@ -13973,7 +14103,7 @@ var DatasetAddModal = _ref => {
     access_url_semantic_model: '',
     distribution_access_type: 'download',
     theme: (demo === null || demo === void 0 ? void 0 : demo.theme) || '',
-    is_public: true
+    is_public: false
   });
   var [loading, setLoading] = React.useState(false);
   var [datasetSource, setDatasetSource] = React.useState(demo !== null && demo !== void 0 && demo.dataFolder ? "pod" : "upload");
@@ -14116,7 +14246,7 @@ var DatasetAddModal = _ref => {
     }
     setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       distribution_access_type: "download",
-      is_public: next === "external" || modelSource === "external" ? true : prev.is_public
+      is_public: next === "external"
     }));
   };
   var handleModelSourceChange = next => {
@@ -14129,8 +14259,7 @@ var DatasetAddModal = _ref => {
       });
     }
     setNewDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_semantic_model: "",
-      is_public: next === "external" || datasetSource === "external" ? true : prev.is_public
+      access_url_semantic_model: ""
     }));
   };
   var normalizeUploadPath = function normalizeUploadPath(value) {
@@ -14178,24 +14307,14 @@ var DatasetAddModal = _ref => {
     };
   }();
   var uploadFile = /*#__PURE__*/function () {
-    var _ref7 = _asyncToGenerator(function* (file, pathOverride, mediaType) {
+    var _ref7 = _asyncToGenerator(function* (file, pathOverride, mediaType, uploaded) {
+      var restricted = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : false;
       if (!file) return "";
       var uploads = yield ensureUploadContainer(pathOverride);
-      var safeName = encodeURIComponent(file.name || "upload-".concat(Date.now()));
-      var targetUrl = "".concat(uploads).concat(safeName);
-      var res = yield session.fetch(targetUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": mediaType || file.type || "application/octet-stream"
-        },
-        body: file
-      });
-      if (!res.ok) {
-        throw new Error("Upload failed (".concat(res.status, ")"));
-      }
-      return targetUrl;
+      if (restricted) yield assertRestrictedUploadFolder(session, uploads);
+      return uploadNewFile(session.fetch, uploads, file, mediaType, uploaded);
     });
-    return function uploadFile(_x3, _x4, _x5) {
+    return function uploadFile(_x3, _x4, _x5, _x6) {
       return _ref7.apply(this, arguments);
     };
   }();
@@ -14262,8 +14381,9 @@ var DatasetAddModal = _ref => {
   };
   var handleSave = /*#__PURE__*/function () {
     var _ref8 = _asyncToGenerator(function* () {
+      var uploaded = [];
       try {
-        var _newDataset$access_ur, _newDataset$access_ur2, _pendingDataset$acces;
+        var _newDataset$access_ur, _newDataset$access_ur2, _pendingDataset$acces, _pendingDataset$acces2;
         var pendingDataset = validate(newDataset, {
           hasSource: sources.length > 0,
           sourceUrls: datasetSource === "upload" ? [] : sources,
@@ -14288,9 +14408,26 @@ var DatasetAddModal = _ref => {
             if (existing !== null && existing !== void 0 && existing.datasetUrl) yield validateSeriesMembers(session, [existing.datasetUrl]);
           }
         }
+        var uploadsModel = showSemanticModel && modelSource === "upload" && modelUpload.file && !((_pendingDataset$acces = pendingDataset.access_url_semantic_model) !== null && _pendingDataset$acces !== void 0 && _pendingDataset$acces.trim());
+        if (isAutomaticSeries || pendingDataset.is_public) {
+          var {
+            podRoot
+          } = yield writableCatalogContext(session);
+          var changes = [];
+          if (pendingDataset.is_public && uploadsModel) changes.push("".concat(modelUpload.file.name, " \xB7 ").concat(t("New file"), " \u2192 ").concat(t("Public")));
+          for (var source of sources) {
+            var _findExistingDatasetF;
+            if (isAutomaticSeries && (_findExistingDatasetF = findExistingDatasetForResource(source)) !== null && _findExistingDatasetF !== void 0 && _findExistingDatasetF.datasetUrl) continue;
+            var before = datasetSource === "upload" ? "New file" : yield currentDataVisibility(session, source, podRoot);
+            if (before === "External") continue;
+            var after = pendingDataset.is_public ? "Public" : "Restricted";
+            if (isAutomaticSeries || before !== after) changes.push("".concat(source.name || source, " \xB7 ").concat(t(before), " \u2192 ").concat(t(after)));
+          }
+          if (changes.length && !window.confirm([t("Confirm file permissions"), ...changes].join("\n"))) return;
+        }
         var datasetResourceUrls = [];
         for (var media of mediaTypes) {
-          var url = datasetSource === "upload" ? yield uploadFile(media.source, datasetUploadPath, media.value.trim()) : media.source;
+          var url = datasetSource === "upload" ? yield uploadFile(media.source, datasetUploadPath, media.value.trim(), uploaded, !pendingDataset.is_public) : media.source;
           datasetResourceUrls.push(url);
         }
         if (datasetSource === "upload") {
@@ -14299,10 +14436,12 @@ var DatasetAddModal = _ref => {
             error: ""
           }));
         }
-        var semanticModelUrl = (_pendingDataset$acces = pendingDataset.access_url_semantic_model) === null || _pendingDataset$acces === void 0 ? void 0 : _pendingDataset$acces.trim();
-        if (showSemanticModel && modelSource === "upload" && modelUpload.file && !semanticModelUrl) {
-          var _url = yield uploadFile(modelUpload.file, modelUploadPath);
+        var semanticModelUrl = (_pendingDataset$acces2 = pendingDataset.access_url_semantic_model) === null || _pendingDataset$acces2 === void 0 ? void 0 : _pendingDataset$acces2.trim();
+        var uploadedModelUrl = "";
+        if (uploadsModel) {
+          var _url = yield uploadFile(modelUpload.file, modelUploadPath, undefined, uploaded);
           semanticModelUrl = _url;
+          uploadedModelUrl = _url;
           setModelUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
             url: _url,
             error: ""
@@ -14358,11 +14497,13 @@ var DatasetAddModal = _ref => {
             webid: webId
           }));
         }
+        var modelShared = !pendingDataset.is_public || (yield shareUploadedModel(ensurePublicReadOnlyResourceAccess, session, uploadedModelUrl, context.podRoot));
         yield fetchDatasets();
         onClose();
+        if (!modelShared) alert(unsharedModelMessage(t, uploadedModelUrl));
       } catch (err) {
         console.error("Error saving dataset/series:", err);
-        alert("Failed to save: ".concat((err === null || err === void 0 ? void 0 : err.message) || err));
+        alert(publicationError(err, uploaded));
       } finally {
         setLoading(false);
       }
@@ -14584,7 +14725,7 @@ var DatasetAddModal = _ref => {
     existingDatasets: existingDatasets,
     themeTagsRef: themeTagsRef,
     disabled: loading,
-    showAccess: !isAutomaticSeries && !requiresPublicAccess
+    showAccess: !requiresPublicAccess
   })), /*#__PURE__*/React.createElement("div", {
     className: "form-section"
   }, /*#__PURE__*/React.createElement(RequiredHeading, {
@@ -15313,7 +15454,7 @@ function _readAccessRequestState() {
     var legacyPending = false;
     try {
       legacyPending = Boolean(key && (storage === null || storage === void 0 ? void 0 : storage.getItem(key)));
-    } catch (_unused2) {/* Storage is optional. */}
+    } catch (_unused3) {/* Storage is optional. */}
     var controller = new AbortController();
     var timer = setTimeout(() => controller.abort(), 20000);
     var fetch = freshFetch((url, init) => session.fetch(url, _objectSpread2$2(_objectSpread2$2({}, init), {}, {
@@ -15359,7 +15500,7 @@ function _readAccessRequestState() {
                 fetch
               });
               for (var thing of solidClient.getThingAll(doc)) if (solidClient.getUrlAll(thing, TYPE).includes(NS + type)) target.push(fields(thing, url));
-            } catch (_unused4) {
+            } catch (_unused5) {
               complete = false;
             }
           }
@@ -15379,10 +15520,10 @@ function _readAccessRequestState() {
       if (terminal.has(result.status)) {
         try {
           if (key) storage === null || storage === void 0 || storage.removeItem(key);
-        } catch (_unused3) {/* Optional legacy cache. */}
+        } catch (_unused4) {/* Optional legacy cache. */}
       }
       return result;
-    } catch (_unused5) {
+    } catch (_unused6) {
       return {
         status: 'unknown'
       };
@@ -15423,12 +15564,18 @@ function _postDocument() {
   });
   return _postDocument.apply(this, arguments);
 }
-function isElementDistribution(value) {
+
+// The request button and the request itself use the same conditions. A request
+// grants read access to one downloadable file; services need another channel.
+function isRequestableDataset(dataset) {
+  var webId = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : '';
+  var owner;
   try {
-    return /\/(?:(?:restricted|live)\/element-iot\/|public\/(?:element-iot\/|sensor_|fetch-data-bicycle\/bicycle_))/i.test(decodeURIComponent(new URL(value).pathname));
-  } catch (_unused) {
+    owner = httpUrl(dataset === null || dataset === void 0 ? void 0 : dataset.webid);
+  } catch (_unused2) {
     return false;
   }
+  return Boolean(dataset.identifier && dataset.datasetUrl && dataset.access_url_dataset) && !dataset.is_public && owner !== webId && dataset.distribution_access_type !== 'access';
 }
 function sendAccessRequest(_x13) {
   return _sendAccessRequest.apply(this, arguments);
@@ -15447,7 +15594,7 @@ function _sendAccessRequest() {
     var webId = session.info.webId,
       fetch = freshFetch(session.fetch);
     var owner = httpUrl(dataset.webid);
-    if (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset || dataset.is_public || owner === webId || dataset.distribution_access_type === 'access') {
+    if (!isRequestableDataset(dataset, webId)) {
       throw new Error('A restricted catalog distribution owned by another WebID is required.');
     }
     var [receiptContainer, ownerInbox] = yield Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
@@ -15504,7 +15651,7 @@ function _sendAccessRequest() {
     } catch (error) {
       try {
         yield persist(error.rejected ? 'failed' : 'unknown');
-      } catch (_unused6) {/* Sending remains explicitly unconfirmed. */}
+      } catch (_unused7) {/* Sending remains explicitly unconfirmed. */}
       throw error;
     }
     try {
@@ -15513,7 +15660,7 @@ function _sendAccessRequest() {
         status: 'pending',
         requestId
       };
-    } catch (_unused7) {
+    } catch (_unused8) {
       return {
         status: 'unknown',
         requestId
@@ -15851,9 +15998,11 @@ var RequestDatasetModal = _ref => {
     className: "mb-3"
   }, "Your request will be delivered to the owner's Solid inbox and handled in the Solid Dataspace Manager."), /*#__PURE__*/React.createElement("p", {
     className: "mb-3"
-  }, "To submit a request, please include a short background explaining why you need this dataset."), isElementDistribution(dataset.access_url_dataset) && /*#__PURE__*/React.createElement("p", {
+  }, "To submit a request, please include a short background explaining why you need this dataset."), /*#__PURE__*/React.createElement("p", {
     className: "mb-3"
-  }, t("Approval gives your WebID read access to this dataset only.")), /*#__PURE__*/React.createElement("textarea", {
+  }, t("Approval gives your WebID read access to this dataset only.")), /*#__PURE__*/React.createElement("p", {
+    translate: "no"
+  }, dataset.access_url_dataset), /*#__PURE__*/React.createElement("textarea", {
     autoFocus: true,
     "aria-label": t("Required message..."),
     className: "form-control request-message",
@@ -16839,7 +16988,9 @@ var DatasetDetailModal = _ref => {
   var datasetActionIsDownload = datasetLinkType === "download";
   var modelActionIsDownload = modelPresentation.action === "download";
   var hasUserAccess = dataset.is_public || canAccessDataset;
-  var canRequestAccess = !isSeries && !dataset.is_public && !hasUserAccess && Boolean(dataset.webid) && Boolean(sessionWebId || onLogin);
+  var canRequestAccess = !isSeries && !hasUserAccess && isRequestableDataset(dataset, sessionWebId || "") && Boolean(sessionWebId || onLogin);
+  // Requests cover downloadable files only. Explain why a service offers no button.
+  var serviceWithoutRequest = !isSeries && !hasUserAccess && dataset.distribution_access_type === "access" && Boolean(dataset.webid) && dataset.webid !== sessionWebId;
   var requestButtonDisabled = Boolean(sessionWebId) && requestState.status === "loading";
   var requestStatusMessage = {
     loading: "Checking request status...",
@@ -17069,7 +17220,10 @@ var DatasetDetailModal = _ref => {
     "aria-label": "Close"
   }, /*#__PURE__*/React.createElement("span", null, "\xD7"))), /*#__PURE__*/React.createElement("div", {
     className: "modal-body dataset-detail-body"
-  }, !isSeries && !dataset.is_public && dataset.webid !== sessionWebId && requestStatusMessage && /*#__PURE__*/React.createElement("div", {
+  }, serviceWithoutRequest && /*#__PURE__*/React.createElement("div", {
+    className: "dataset-request-status",
+    role: "status"
+  }, /*#__PURE__*/React.createElement("span", null, "Access requests cover downloadable files only. Contact the publisher for access to this service.")), !isSeries && !dataset.is_public && dataset.webid !== sessionWebId && requestStatusMessage && /*#__PURE__*/React.createElement("div", {
     id: requestStatusId,
     className: "dataset-request-status",
     role: "status"
@@ -17719,13 +17873,16 @@ var DatasetEditModal = _ref => {
     }));
   }, [requiresPublicAccess, editedDataset]);
   React.useEffect(() => {
-    var _dataset$issued, _dataset$modified;
+    var _dataset$datasetSeman, _dataset$issued, _dataset$modified;
     if (!dataset) return;
     var podRoot = session.info.webId ? (() => {
       var base = session.info.webId.split("/profile/")[0];
       return base.endsWith("/") ? base : "".concat(base, "/");
     })() : "";
+    var fieldModel = (_dataset$datasetSeman = dataset.datasetSemanticModels) === null || _dataset$datasetSeman === void 0 ? void 0 : _dataset$datasetSeman.find(url => isFieldModelUrl(url, dataset.datasetUrl));
     setEditedDataset(_objectSpread2$2(_objectSpread2$2({}, dataset), {}, {
+      fieldModelUrl: fieldModel || "",
+      replacesFieldModelUrl: fieldModel,
       publisher: dataset.publisher || dataset.publisher_url || undefined,
       issued: ((_dataset$issued = dataset.issued) === null || _dataset$issued === void 0 ? void 0 : _dataset$issued.split('T')[0]) || '',
       modified: ((_dataset$modified = dataset.modified) === null || _dataset$modified === void 0 ? void 0 : _dataset$modified.split('T')[0]) || '',
@@ -17869,24 +18026,14 @@ var DatasetEditModal = _ref => {
     };
   }();
   var uploadFile = /*#__PURE__*/function () {
-    var _ref5 = _asyncToGenerator(function* (file, pathOverride, mediaType) {
+    var _ref5 = _asyncToGenerator(function* (file, pathOverride, mediaType, uploaded) {
+      var restricted = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : false;
       if (!file) return "";
       var uploads = yield ensureUploadContainer(pathOverride);
-      var safeName = encodeURIComponent(file.name || "upload-".concat(Date.now()));
-      var targetUrl = "".concat(uploads).concat(safeName);
-      var res = yield session.fetch(targetUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": mediaType || file.type || "application/octet-stream"
-        },
-        body: file
-      });
-      if (!res.ok) {
-        throw new Error("Upload failed (".concat(res.status, ")"));
-      }
-      return targetUrl;
+      if (restricted) yield assertRestrictedUploadFolder(session, uploads);
+      return uploadNewFile(session.fetch, uploads, file, mediaType, uploaded);
     });
-    return function uploadFile(_x3, _x4, _x5) {
+    return function uploadFile(_x3, _x4, _x5, _x6) {
       return _ref5.apply(this, arguments);
     };
   }();
@@ -17970,7 +18117,7 @@ var DatasetEditModal = _ref => {
     setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
       access_url_dataset: "",
       distribution_access_type: "download",
-      is_public: next === "external" || modelSource === "external" ? true : prev.is_public
+      is_public: next === "external"
     }));
   };
   var handleModelSourceChange = next => {
@@ -17983,12 +18130,13 @@ var DatasetEditModal = _ref => {
       });
     }
     setEditedDataset(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
-      access_url_semantic_model: "",
-      is_public: next === "external" || datasetSource === "external" ? true : prev.is_public
+      access_url_semantic_model: ""
     }));
   };
   var handleSave = /*#__PURE__*/function () {
     var _ref7 = _asyncToGenerator(function* () {
+      var uploaded = [];
+      var unsharedModel = "";
       try {
         var _data$access_url_data, _data$access_url_sema, _data$access_url_sema2;
         var data = isSeries ? seriesData : editedDataset;
@@ -18026,7 +18174,7 @@ var DatasetEditModal = _ref => {
           pending.access_url_dataset = (_pending$access_url_d = pending.access_url_dataset) === null || _pending$access_url_d === void 0 ? void 0 : _pending$access_url_d.trim();
           pending.access_url_semantic_model = (_pending$access_url_s = pending.access_url_semantic_model) === null || _pending$access_url_s === void 0 ? void 0 : _pending$access_url_s.trim();
           if (datasetSource === "upload" && datasetUpload.file) {
-            var url = yield uploadFile(datasetUpload.file, datasetUploadPath, pending.file_format);
+            var url = yield uploadFile(datasetUpload.file, datasetUploadPath, pending.file_format, uploaded, !pending.is_public);
             pending.access_url_dataset = url;
             setDatasetUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
               url,
@@ -18036,9 +18184,11 @@ var DatasetEditModal = _ref => {
               access_url_dataset: url
             }));
           }
+          var uploadedModelUrl = "";
           if (showSemanticModel && modelSource === "upload" && modelUpload.file) {
-            var _url = yield uploadFile(modelUpload.file, modelUploadPath);
+            var _url = yield uploadFile(modelUpload.file, modelUploadPath, undefined, uploaded);
             pending.access_url_semantic_model = _url;
+            uploadedModelUrl = _url;
             setModelUpload(prev => _objectSpread2$2(_objectSpread2$2({}, prev), {}, {
               url: _url,
               error: ""
@@ -18050,12 +18200,21 @@ var DatasetEditModal = _ref => {
           yield updateDataset(session, _objectSpread2$2(_objectSpread2$2({}, pending), {}, {
             distribution_access_type: "download"
           }));
+          if (pending.is_public && uploadedModelUrl) {
+            var {
+              podRoot
+            } = yield writableCatalogContext(session);
+            if (!(yield shareUploadedModel(ensurePublicReadOnlyResourceAccess, session, uploadedModelUrl, podRoot))) {
+              unsharedModel = uploadedModelUrl;
+            }
+          }
         }
         yield fetchDatasets();
         onClose();
+        if (unsharedModel) alert(unsharedModelMessage(t, unsharedModel));
       } catch (err) {
         console.error("Error updating dataset:", err);
-        alert((err === null || err === void 0 ? void 0 : err.message) || "The dataset could not be saved.");
+        alert(publicationError(err, uploaded));
       } finally {
         setLoading(false);
       }
@@ -29872,7 +30031,7 @@ function StandaloneFooter(_ref2) {
   }));
 }
 
-var appVersion = "0.9.5";
+var appVersion = "0.9.6";
 
 function FooterBar() {
   var {

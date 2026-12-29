@@ -1,3 +1,4 @@
+import { uploadNewFile, publicationError, shareUploadedModel, unsharedModelMessage } from "../datasetPublication";
 import React, { useState, useEffect } from 'react';
 import { session } from "../solidSession";
 import CatalogModal from "./CatalogModal";
@@ -7,7 +8,7 @@ import {resourceName} from "../datasetMediaType";
 import {CatalogMetadataFields} from "./CatalogMetadata";
 import {metadataIssues, metadataLabel, metadataSelection} from "../catalogMetadata";
 import { useI18n } from "../i18n";
-import { writableCatalogContext, createDataset, createDatasetSeries, ensureCatalogStructure, loadAggregatedDatasets, validateSeriesContainer, validateSeriesMembers } from "../solidCatalog";
+import { currentDataVisibility, assertRestrictedUploadFolder, ensurePublicReadOnlyResourceAccess, writableCatalogContext, createDataset, createDatasetSeries, ensureCatalogStructure, loadAggregatedDatasets, validateSeriesContainer, validateSeriesMembers } from "../solidCatalog";
 import {
   getSolidDataset,
   getThing,
@@ -36,7 +37,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     access_url_semantic_model: '',
     distribution_access_type: 'download',
     theme: demo?.theme || '',
-    is_public: true
+    is_public: false
   });
 
   const [loading, setLoading] = useState(false);
@@ -166,7 +167,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     setNewDataset(prev => ({
       ...prev,
       distribution_access_type: "download",
-      is_public: next === "external" || modelSource === "external" ? true : prev.is_public,
+      is_public: next === "external",
     }));
   };
 
@@ -178,7 +179,6 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     setNewDataset(prev => ({
       ...prev,
       access_url_semantic_model: "",
-      is_public: next === "external" || datasetSource === "external" ? true : prev.is_public,
     }));
   };
 
@@ -214,22 +214,11 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
     return uploads;
   };
 
-  const uploadFile = async (file, pathOverride, mediaType) => {
+  const uploadFile = async (file, pathOverride, mediaType, uploaded, restricted = false) => {
     if (!file) return "";
     const uploads = await ensureUploadContainer(pathOverride);
-    const safeName = encodeURIComponent(file.name || `upload-${Date.now()}`);
-    const targetUrl = `${uploads}${safeName}`;
-    const res = await session.fetch(targetUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": mediaType || file.type || "application/octet-stream",
-      },
-      body: file,
-    });
-    if (!res.ok) {
-      throw new Error(`Upload failed (${res.status})`);
-    }
-    return targetUrl;
+    if (restricted) await assertRestrictedUploadFolder(session, uploads);
+    return uploadNewFile(session.fetch, uploads, file, mediaType, uploaded);
   };
 
   const handleDatasetFileSelect = (event) => {
@@ -271,6 +260,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
   };
 
   const handleSave = async () => {
+    const uploaded = [];
     try {
       const pendingDataset = validate(newDataset, {
         hasSource: sources.length > 0,
@@ -295,10 +285,26 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         }
       }
 
+      const uploadsModel = showSemanticModel && modelSource === "upload" && modelUpload.file &&
+        !pendingDataset.access_url_semantic_model?.trim();
+      if (isAutomaticSeries || pendingDataset.is_public) {
+        const { podRoot } = await writableCatalogContext(session);
+        const changes = [];
+        if (pendingDataset.is_public && uploadsModel) changes.push(`${modelUpload.file.name} · ${t("New file")} → ${t("Public")}`);
+        for (const source of sources) {
+          if (isAutomaticSeries && findExistingDatasetForResource(source)?.datasetUrl) continue;
+          const before = datasetSource === "upload" ? "New file" : await currentDataVisibility(session, source, podRoot);
+          if (before === "External") continue;
+          const after = pendingDataset.is_public ? "Public" : "Restricted";
+          if (isAutomaticSeries || before !== after) changes.push(`${source.name || source} · ${t(before)} → ${t(after)}`);
+        }
+        if (changes.length && !window.confirm([t("Confirm file permissions"), ...changes].join("\n"))) return;
+      }
+
       const datasetResourceUrls = [];
       for (const media of mediaTypes) {
         const url = datasetSource === "upload"
-          ? await uploadFile(media.source, datasetUploadPath, media.value.trim())
+          ? await uploadFile(media.source, datasetUploadPath, media.value.trim(), uploaded, !pendingDataset.is_public)
           : media.source;
         datasetResourceUrls.push(url);
       }
@@ -307,9 +313,11 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
       }
 
       let semanticModelUrl = pendingDataset.access_url_semantic_model?.trim();
-      if (showSemanticModel && modelSource === "upload" && modelUpload.file && !semanticModelUrl) {
-        const url = await uploadFile(modelUpload.file, modelUploadPath);
+      let uploadedModelUrl = "";
+      if (uploadsModel) {
+        const url = await uploadFile(modelUpload.file, modelUploadPath, undefined, uploaded);
         semanticModelUrl = url;
+        uploadedModelUrl = url;
         setModelUpload(prev => ({ ...prev, url, error: "" }));
         setNewDataset(prev => ({
           ...prev,
@@ -371,11 +379,14 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
         });
       }
 
+      const modelShared = !pendingDataset.is_public ||
+        await shareUploadedModel(ensurePublicReadOnlyResourceAccess, session, uploadedModelUrl, context.podRoot);
       await fetchDatasets();
       onClose();
+      if (!modelShared) alert(unsharedModelMessage(t, uploadedModelUrl));
     } catch (err) {
       console.error("Error saving dataset/series:", err);
-      alert(`Failed to save: ${err?.message || err}`);
+      alert(publicationError(err, uploaded));
     } finally {
       setLoading(false);
     }
@@ -580,7 +591,7 @@ const DatasetAddModal = ({ onClose, fetchDatasets }) => {
               <h6 className="section-title">{isAutomaticSeries ? "Dataset Series" : "General Information"}</h6>
               <DatasetFields value={newDataset} setValue={setNewDataset} series={isAutomaticSeries}
                 existingDatasets={existingDatasets} themeTagsRef={themeTagsRef} disabled={loading}
-                showAccess={!isAutomaticSeries && !requiresPublicAccess}/>
+                showAccess={!requiresPublicAccess}/>
             </div>
 
             <div className="form-section">

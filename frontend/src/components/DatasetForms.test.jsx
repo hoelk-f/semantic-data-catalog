@@ -17,6 +17,8 @@ jest.mock("@inrupt/solid-client", () => ({
 jest.mock("../solidCatalog", () => ({
   loadAggregatedDatasets: async () => ({ datasets: [] }),
   writableCatalogContext: async () => ({ podRoot: "https://pod.example/" }),
+  assertRestrictedUploadFolder: jest.fn(),
+  currentDataVisibility: async (_, url) => url.startsWith("https://pod.example/") ? "Restricted" : "External",
   ensureCatalogStructure: jest.fn(), createDataset: jest.fn(), createDatasetSeries: jest.fn(),
   updateDataset: jest.fn(), updateDatasetSeries: jest.fn(),
 }));
@@ -34,6 +36,7 @@ let container, root;
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   jest.clearAllMocks();
+  jest.spyOn(window, "confirm").mockReturnValue(true);
   session.fetch.mockResolvedValue({ ok: true });
   createDataset.mockImplementation(async (_, entry) => ({ datasetUrl: entry.access_url_dataset + ".ttl" }));
   container = document.createElement("div");
@@ -41,6 +44,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
+  window.confirm.mockRestore();
   act(() => root.unmount());
   container.remove();
   delete window.__APP_CONFIG__;
@@ -127,6 +131,9 @@ test("automatic series validate the description before uploading any member", as
   change(field("description"), metadata.description);
   await save();
   expect(createDataset).toHaveBeenCalledTimes(2);
+  expect(field("is_public").value).toBe("restricted");
+  expect(createDataset.mock.calls.every(([, entry]) => !entry.is_public)).toBe(true);
+  expect(window.confirm.mock.calls[0][0]).toMatch(/jan.csv.*Restricted[\s\S]*feb.csv.*Restricted/);
   expect(createDatasetSeries).toHaveBeenCalledWith(session, expect.objectContaining({...metadata, publisher: "Profile name"}));
 });
 
@@ -343,4 +350,33 @@ test.each([
   await act(async () => root.render(<Picker initialFolder={initialFolder}/>));
   const crumbs = [...container.querySelectorAll("button")].map(b => b.textContent.trim());
   expect(crumbs.includes("demo")).toBe(Boolean(expected));
+});
+
+test("switching to an external schema preserves a restricted file and its field model", async () => {
+  const fieldModelUrl = "https://pod.example/public/semantic/v1/climate.ttl";
+  await renderForm({...dataset, datasetUrl: "https://pod.example/catalog/ds/climate.ttl#it",
+    is_public: false, datasetSemanticModels: [fieldModelUrl]});
+  expect(field("fieldModelUrl").value).toBe(fieldModelUrl);
+  act(() => container.querySelectorAll(".source-toggle")[1].querySelector("button:last-child").click());
+  change(field("access_url_semantic_model"), "https://schema.example/climate.ttl");
+  expect(field("is_public").value).toBe("restricted");
+  await save();
+  expect(updateDataset).toHaveBeenCalledWith(session, expect.objectContaining({is_public: false, fieldModelUrl}));
+});
+
+test("cancelling the public series summary leaves all files untouched", async () => {
+  await renderForm();
+  selectFiles("#dataset-upload-input", "jan.csv", "feb.csv");
+  selectFiles("#model-upload-input", "model.ttl");
+  for (const [name, value] of Object.entries(metadata)) change(field(name), value);
+  act(() => {
+    const access = field("is_public");
+    access.value = "public";
+    access.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  window.confirm.mockReturnValueOnce(false);
+  await save();
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/jan.csv.*Public[\s\S]*feb.csv.*Public/));
+  expect(createDataset).not.toHaveBeenCalled();
+  expect(session.fetch).not.toHaveBeenCalled();
 });

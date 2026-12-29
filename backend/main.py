@@ -59,6 +59,8 @@ class DatasetWriteRequest(BaseModel):
     access_url_dataset: str = ""
     distributions: Optional[list[dict]] = None
     conformsTo: Optional[list[str]] = None
+    fieldModelUrl: Optional[str] = None
+    replacesFieldModelUrl: Optional[str] = None
     distribution_access_type: str = "download"
     access_url_semantic_model: Optional[str] = ""
     file_format: Optional[str] = ""

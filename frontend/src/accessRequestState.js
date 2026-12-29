@@ -174,13 +174,21 @@ export function requestDatasetRead({ session, dataset, message }) {
   } });
 }
 
+// The request button and the request itself use the same conditions. A request
+// grants read access to one downloadable file; services need another channel.
+export function isRequestableDataset(dataset, webId = '') {
+  let owner;
+  try { owner = httpUrl(dataset?.webid); } catch { return false; }
+  return Boolean(dataset.identifier && dataset.datasetUrl && dataset.access_url_dataset) &&
+    !dataset.is_public && owner !== webId && dataset.distribution_access_type !== 'access';
+}
+
 export async function sendAccessRequest({ session, dataset, userName = '', userEmail = '', message }) {
   if (!session.info.isLoggedIn || !session.info.webId) throw new Error('Please sign in with Solid to request access.');
   if (!message?.trim()) throw new Error('Please provide a reason for your request.');
   const webId = session.info.webId, fetch = freshFetch(session.fetch);
   const owner = httpUrl(dataset.webid);
-  if (!dataset.identifier || !dataset.datasetUrl || !dataset.access_url_dataset ||
-      dataset.is_public || owner === webId || dataset.distribution_access_type === 'access') {
+  if (!isRequestableDataset(dataset, webId)) {
     throw new Error('A restricted catalog distribution owned by another WebID is required.');
   }
   const [receiptContainer, ownerInbox] = await Promise.all([receiptContainerFor(webId, fetch), inboxFor(owner, fetch)]);
